@@ -40,7 +40,7 @@ dependencies.
                                                  |
                                                  V
                                   +------------------------------+
-                                  |     C Transport Library      |
+                                  | Haskell/C Transport Library  |
                                   +------------------------------+
 
 In this diagram, the various nodes roughly correspond to specific modules:
@@ -64,7 +64,8 @@ Both the Cloud Haskell interface and implementaiton make use of
 Transport Interface, provided by the `Network.Transport` module.
 This also serves as an interface for the `Network.Transport.TCP`
 module, which provides a specific implementation for this transport,
-and may, for example, be based on some external library written in C.
+and may, for example, be based on some external library written in 
+Haskell or C.
 
 
 Transports
