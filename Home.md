@@ -93,7 +93,7 @@ Repositories, Packages, and Modules
 
 The modules described above are found in the `distributed-process`
 repository, and split into two packages: `distributed-process`, and
-`transport`. These packages provide the basic interfaces, and a few
+`network-transport`. These packages provide the basic interfaces, and a few
 standard implementations:
 
     distributed-process:
