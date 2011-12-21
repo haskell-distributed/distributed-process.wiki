@@ -60,7 +60,7 @@ using whatever topology might be appropriate to the application, this
 is be provided by `Control.Distributed.Process.TCP`, but could be
 interchanged for another backend transport protocol.
 
-Both the Cloud Haskell interface and implementaiton make use of
+Both the Cloud Haskell interface and implementation make use of
 Transport Interface, provided by the `Network.Transport` module.
 This also serves as an interface for the `Network.Transport.TCP`
 module, which provides a specific implementation for this transport,
