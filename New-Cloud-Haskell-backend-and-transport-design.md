@@ -1,7 +1,3 @@
-
-Introduction
-============
-
 This is a outline of the problem and a design for a new `distributed-process` (Cloud Haskell) implementation.
 
 Compared to the initial implementation, the aim is not to change the main API but to give more flexibility in the network layer, both in the transport technology:
