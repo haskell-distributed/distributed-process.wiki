@@ -7,6 +7,10 @@ for distributed computing, using the model described in
 where Haskell is used to provide computation across nodes that share
 data only through message passing.
 
+Note that this interface is still at the design stage, and you can find full notes at the following page:
+
+* [[New backend and transport design]]
+
 We start with a very high level description of how this library works,
 before going into further specific details.
 
