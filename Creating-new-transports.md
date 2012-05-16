@@ -8,6 +8,11 @@ For instance, the TCP transport offers
 
 This could be the only function that `Network.Transport.TCP` exports (the only reason it exports more is to provide an API for unit tests for the TCP transport, some of which work at a lower level). Your implementation will now be guided by `Network.Transport` API. In particular, you will need to implement `newEndPoint`, which in turn will require you to implement `receive`, `connect`, etc. 
 
+# Setup
+
+The amount of setup required in `createTransport` will vary from one transport to another. For the case of the TCP transport `createTransport` creates a socket which listens on the specified host/port for incoming connection requests. Addresses of `EndPoint`s in the TCP transport are identified by a triplet host:port:id, where the endpoint identifiers are created at every call to `newEndPoint`. Individual endpoints do /not/ setup their own listening sockets; instead, when endpoint A wants to connect to endpoint B at address 198.51.100.1:10080:7 it connects to the socket at 192.51.100.1:10080 and then sends a message that it is interested in endpoint #7.
+
+
 
 
 
