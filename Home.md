@@ -51,3 +51,8 @@ For a flavour of what programming with `Network.Transport` looks like, here is a
       takeMVar clientDone
 
 We create a "server" and a "client" (each represented by an `EndPoint`). The server waits for `Event`s and whenever it receives a message it just prints it to the console; it ignores all other messages. The client sets up a connection to the server, sends a single message, and then signals to the main process that it is done.
+
+# More Information
+
+* [[Programming with Network.Transport]] introduces `Network.Transport` from an application developer's point of view.
+* [[Creating New Transports]] describes how to design new instantiations of `Network.Transport` for other messaging protocols, and describes the TCP transport in some detail as a guiding example.
