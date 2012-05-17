@@ -21,3 +21,14 @@ then start the client on another. The client opens a connection to the server, s
     ConnectionClosed 1024
 
 As expected, the client receives three messages: the first event tells the client that the server opened a connection back to the client; the second event tells the client that it received a message on connection 1024 (that is, the connection from the server), and the final event tells the client that the server closed its connection to the client again.
+
+# The client
+
+We will start with the client, because it is simpler. We first need a bunch of imports:
+
+    import Network.Transport
+    import Network.Transport.TCP (createTransport)
+    import System.Environment
+    import Data.String
+    import Control.Monad
+
