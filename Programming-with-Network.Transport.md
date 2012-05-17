@@ -64,7 +64,7 @@ Next we need to create an EndPoint for the client. Again, we are going to ignore
 Now that we have an endpoint we can connect to the server, after we convert the `String` we got from `getArgs` to an `EndPointAddress`:
 
       let addr = EndPointAddress (pack serverAddr)
-      Right conn <- connect endpoint addr ReliableOrdered
+      Right conn <- connect endpoint addr ReliableOrdered defaultConnectHints
 
 `ReliableOrdered` means that the connection will be reliable (no messages will be lost) and ordered (messages will arrive in order). For the case of the TCP transport this makes no difference (_all_ connections are reliable and ordered), but this may not be true for other transports. 
 
@@ -93,7 +93,7 @@ That's it! Here is the entire client again:
       Right endpoint  <- newEndPoint transport
     
       let addr = EndPointAddress (fromString serverAddr)
-      Right conn <- connect endpoint addr ReliableOrdered
+      Right conn <- connect endpoint addr ReliableOrdered defaultConnectHints
       send conn [fromString "Hello world"]
       close conn
     
@@ -155,7 +155,7 @@ Finally, when we receive the `EndPointClosed` message we signal to the main thre
             ConnectionOpened cid rel addr -> do
               connMVar <- newEmptyMVar
               forkIO $ do
-                Right conn <- connect endpoint addr rel 
+                Right conn <- connect endpoint addr rel defaultConnectHints
                 putMVar connMVar conn 
               go (insert cid connMVar cs) 
             Received cid payload -> do
