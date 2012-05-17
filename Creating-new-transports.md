@@ -31,8 +31,9 @@ This is the only set up that `Network.Transport.TCP.createTransport` needs to do
 
 In the TCP transport the set up of new endpoints is straightforward. We only need to create a new `Chan` on which we will output all the events and allocate a new ID for the endpoint. Now `receive` is just `readChan` and `address` is the triplet `host:port:ID`
 
-## Setup up new connections (`connect`)
- 
+## New connections (`connect`)
+
+Consider the situation shown in the diagram above, and suppose that endpoint 198.51.100.1:1081:0 (lets call it _A_) wants to connect to 198.51.100.2:1080:1 (_B_).
 
 
 
