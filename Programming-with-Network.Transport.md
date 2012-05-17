@@ -108,13 +108,11 @@ The server is slightly more complicated, but only slightly. As for the client, w
     import Network.Transport
     import Network.Transport.TCP (createTransport)
     import Control.Concurrent
-    import Data.Map (Map)
-    import qualified Data.Map as Map
+    import Data.Map
     import Control.Exception
     import System.Environment
 
 We will write the main function first:
-
 
     main :: IO ()
     main = do
@@ -147,9 +145,8 @@ The goal of `echoServer` is simple: whenever somebody opens a connection to us, 
 
 Finally, when we receive the `EndPointClosed` message we signal to the main thread that we are doing and terminate. We will receive this message when the main thread calls `closeTransport` (that is, when the user presses Control-C). 
 
-
     echoServer :: EndPoint -> MVar () -> IO ()
-    echoServer endpoint serverDone = go Map.empty
+    echoServer endpoint serverDone = go empty
       where
         go :: Map ConnectionId Connection -> IO () 
         go cs = do
@@ -157,13 +154,13 @@ Finally, when we receive the `EndPointClosed` message we signal to the main thre
           case event of
             ConnectionOpened cid rel addr -> do
               Right conn <- connect endpoint addr rel 
-              go (Map.insert cid conn cs) 
+              go (insert cid conn cs) 
             Received cid payload -> do
-              send (Map.findWithDefault (error $ "Received: Invalid cid " ++ show cid) cid cs) payload 
+              send (cs ! cid) payload 
               go cs
             ConnectionClosed cid -> do 
-              close (Map.findWithDefault (error $ "ConnectionClosed: Invalid cid " ++ show cid) cid cs)
-              go (Map.delete cid cs) 
+              close (cs ! cid)
+              go (delete cid cs) 
             EndPointClosed -> do
               putStrLn "Echo server exiting"
               putMVar serverDone ()
