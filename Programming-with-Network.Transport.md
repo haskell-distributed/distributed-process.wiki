@@ -28,6 +28,8 @@ The client receives three `Event`s:
 2. Received a message on connection 1024: that is, on the connection the server just opened. This is the server echoing the message we sent.
 3. Connection 1024 was closed. 
 
+Note that the server prints its address ("192.168.1.108:8080:0") to the console when started and this must be passed explicitly as an argument to the client. Peer discovery and related issues are outside the scope of Network.Transport.
+
 # The client
 
 We will start with the client, because it is simpler. We first need a bunch of imports:
@@ -35,7 +37,7 @@ We will start with the client, because it is simpler. We first need a bunch of i
     import Network.Transport
     import Network.Transport.TCP (createTransport)
     import System.Environment
-    import Data.String
+    import Data.ByteString.Char8
     import Control.Monad
 
 The client will consist of a single main function.
@@ -61,14 +63,14 @@ Next we need to create an EndPoint for the client. Again, we are going to ignore
 
 Now that we have an endpoint we can connect to the server, after we convert the `String` we got from `getArgs` to an `EndPointAddress`:
 
-      let addr = EndPointAddress (fromString serverAddr)
+      let addr = EndPointAddress (pack serverAddr)
       Right conn <- connect endpoint addr ReliableOrdered
 
 `ReliableOrdered` means that the connection will be reliable (no messages will be lost) and ordered (messages will arrive in order). For the case of the TCP transport this makes no difference (_all_ connections are reliable and ordered), but this may not be true for other transports. 
 
 Sending on our new connection is very easy:
 
-      send conn [fromString "Hello world"]
+      send conn [pack "Hello world"]
 
 (`send` takes as argument an array of `ByteString`s). Finally, we can close the connection:
 
@@ -171,4 +173,3 @@ Finally, we need to define `onCtrlC`; `p onCtrlC q` will run `p`; if this is int
         isUserInterrupt :: AsyncException -> Maybe () 
         isUserInterrupt UserInterrupt = Just ()
         isUserInterrupt _             = Nothing
-
