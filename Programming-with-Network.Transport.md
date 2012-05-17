@@ -1,6 +1,10 @@
 **This page is under construction**
 
-This is a tutorial introduction to `Network.Transport`. Network.Transport is a network abstraction layer which offers the following concepts:
+This is a tutorial introduction to `Network.Transport`. To follow along, you should probably already be familiar with `Control.Concurrent`; in particular, the use of `fork` and `MVar`s. 
+
+# Overview
+
+Network.Transport is a network abstraction layer which offers the following concepts:
 
 * Network nodes are represented by `EndPoint`s.
 * `Connection`s between endpoint are lightweight and unidirectional (`send` but no per-connection receive)
@@ -82,7 +86,6 @@ Since we're not expecting more than 3 events, we can now close the transport.
 
 That's it! Here is the entire client again:
 
-
     main :: IO ()
     main = do
       [host, port, serverAddr] <- getArgs
@@ -97,3 +100,31 @@ That's it! Here is the entire client again:
       replicateM_ 3 $ receive endpoint >>= print 
     
       closeTransport transport
+
+# The server
+
+The server is slightly more complicated, but only slightly. As for the client, we start with a bunch of imports:
+
+    import Network.Transport
+    import Network.Transport.TCP (createTransport)
+    import Control.Concurrent
+    import Data.Map (Map)
+    import qualified Data.Map as Map
+    import Control.Exception
+    import System.Environment
+
+We will write the main function first:
+
+
+    main :: IO ()
+    main = do
+      [host, port]    <- getArgs
+      serverDone      <- newEmptyMVar
+      Right transport <- createTransport host port 
+      Right endpoint  <- newEndPoint transport
+      forkIO $ echoServer endpoint serverDone 
+      putStrLn $ "Echo server started at " ++ show (address endpoint)
+      readMVar serverDone `onCtrlC` closeTransport transport
+
+This is very similar to the `main` function for the client. We get the hostname and port number that the server should use and create a transport and an endpoint. Then we fork a thread to do the real work. We will write `echoServer` next; for now, suffices to note that `echoServer will signal on the MVar `serverDone` when it completes, so that the main thread knows when to exit. Don't worry about `onCtrlC` for now; it does what the name suggests.
+
