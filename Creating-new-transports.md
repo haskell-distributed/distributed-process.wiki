@@ -33,8 +33,9 @@ In the TCP transport the set up of new endpoints is straightforward. We only nee
 
 ## New connections (`connect`)
 
-Consider the situation shown in the diagram above, and suppose that endpoint 198.51.100.1:1081:0 (lets call it _A_) wants to connect to 198.51.100.2:1080:1 (_B_).
+Consider the situation shown in the diagram above, and suppose that endpoint 198.51.100.1:1081:0 (lets call it _A_) wants to connect to 198.51.100.2:1080:1 (_B_). Since there is no TCP connection between these two endpoints yet we must set one up.
 
+* _A_ creates a socket and connects to 198.51.100.2:1080. The transport thread at 198.51.100.2 accepts the connection. _A_ now sends to messages across the socket: first, the ID of the remote endpoint it wants to connect to (1) and then it own full address (192.51.100.1:1081:0). The first message is necessary because the remote transport is responsible for handling the connection requests for all its endpoints. The second message is necessary to ensure that when _B_ subsequently attempts to `connect` to _A_ we know that a TCP connection to _A_ is already available.
 
 
 
