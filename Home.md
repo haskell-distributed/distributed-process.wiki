@@ -72,18 +72,7 @@ Transports
 ----------
 
 Abstracting over the transport layer allows different protocols for
-message passing, including:
-
-* TCP/IP
-* UDP
-* [MPI](http://en.wikipedia.org/wiki/Message_Passing_Interface)
-* [CCI](http://www.olcf.ornl.gov/center-projects/common-communication-interface/)
-* ZeroMQ
-* SSH
-* MVars
-* Unix pipes
-
-Each of these transports would provide its own implementation of the
+message passing, including TCP/IP, UDP, [MPI](http://en.wikipedia.org/wiki/Message_Passing_Interface), [CCI](http://www.olcf.ornl.gov/center-projects/common-communication-interface/), ZeroMQ, SSH, MVars, Unix pipes, and more. Each of these transports would provide its own implementation of the
 `Network.Transport` and provide a means of creating new connections for
 use within `Control.Distributed.Process`. This separation means that
 transports might be used for other purposes than Cloud Haskell.
