@@ -10,7 +10,7 @@ This design was heavily influenced by the design of the Common Communication Int
 
 * Connections should be lightweight: it should be no problem to create thousands of connections between endpoints.
 * Error handling is explicit: every function declares as part of its type which errors it can return (no exceptions are thrown)
-* Error handling is "abstract": errors that originate from implementation specific problems (such as "socket closed" in the TCP implementation) get mapped to generic errors at the Transport level.
+* Error handling is "abstract": errors that originate from implementation specific problems (such as "no more sockets" in the TCP implementation) get mapped to generic errors ("insufficient resources") at the Transport level.
 
 It is intended that `Network.Transport` can be instantiated to use many different protocols for message passing: TCP/IP, UDP, MPI, CCI, ZeroMQ, ssh, MVars, Unix pipes and more. Currently, we offer a TCP/IP transport and (mostly for demonstration purposes) an in-memory `Chan`-based transport.
 
