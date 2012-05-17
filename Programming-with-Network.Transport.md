@@ -1,5 +1,3 @@
-**This page is under construction**
-
 This is a tutorial introduction to `Network.Transport`. To follow along, you should probably already be familiar with `Control.Concurrent`; in particular, the use of `fork` and `MVar`s. 
 
 # Overview
