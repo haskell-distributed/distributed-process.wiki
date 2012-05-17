@@ -39,7 +39,12 @@ Consider the situation shown in the diagram above, and suppose that endpoint 198
 * _A_ now sends two messages across the socket: first, the ID of the remote endpoint it wants to connect to (1) and then it own full address (192.51.100.1:1081:0). The first message is necessary because the remote transport is responsible for handling the connection requests for all its endpoints. The second message is necessary to ensure that when _B_ subsequently attempts to `connect` to _A_ we know that a TCP connection to _A_ is already available.
 * _B_ will respond with `ConnectionRequestAccepted` and spawn a thread to listen for incoming messages on the newly created TCP connection. 
 
-At this point there is a TCP connection between _A_ and _B_ but not yet a Network.Transport connection. 
+At this point there is a TCP connection between _A_ and _B_ but not yet a Network.Transport connection; at this point, however, the procedure is the same for the first Transport connection as for all subsequent:
+
+* _A_ sends a `RequestConnectionId` message to _B_. 
+* _B_ creates a new connection ID and sends it back to _A_. At this point _B_ will output a `ConnectionOpened` on _B_s endpoint.
+
+
 
 
 
