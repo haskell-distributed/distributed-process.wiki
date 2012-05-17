@@ -114,3 +114,4 @@ Note how exceptions get mapped to `TransportErrors` using `mapExceptionID`, whic
     mapExceptionIO :: (Exception e1, Exception e2) => (e1 -> e2) -> IO a -> IO a
     mapExceptionIO f p = catch p (throw . f)
 
+Moreover, the original exception is used as the `String` part of the `TransportError`. This means that application developers get transport-specific feedback, which is useful for debugging, not cannot take use this transport-specific information in their _code_, which would couple applications to tightly with one specific transport implementation.
