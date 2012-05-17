@@ -72,5 +72,28 @@ Sending on our new connection is very easy:
 
       close conn
 
+Function `receive` can be used to get the next event from an endpoint. To print the first three events, we can do
 
- 
+      replicateM_ 3 $ receive endpoint >>= print 
+
+Since we're not expecting more than 3 events, we can now close the transport.
+
+     closeTransport transport
+
+That's it! Here is the entire client again:
+
+
+    main :: IO ()
+    main = do
+      [host, port, serverAddr] <- getArgs
+      Right transport <- createTransport host port 
+      Right endpoint  <- newEndPoint transport
+    
+      let addr = EndPointAddress (fromString serverAddr)
+      Right conn <- connect endpoint addr ReliableOrdered
+      send conn [fromString "Hello world"]
+      close conn
+    
+      replicateM_ 3 $ receive endpoint >>= print 
+    
+      closeTransport transport
