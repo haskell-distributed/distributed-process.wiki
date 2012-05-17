@@ -32,3 +32,11 @@ We will start with the client, because it is simpler. We first need a bunch of i
     import Data.String
     import Control.Monad
 
+The client will consist of a single main function.
+
+    main :: IO ()
+    main = do
+
+When we start the client we expect three command line arguments. Since the client will itself be a network endpoint, we need to know the IP address and port number to use for the client. Moreover, we need to know the address of the server. 
+
+      [host, port, serverAddr] <- getArgs
