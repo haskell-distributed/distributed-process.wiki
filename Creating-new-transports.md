@@ -101,10 +101,8 @@ and has `Show` and `Exception` instances so that application code has the option
             Just r  -> return (sock, r)
       where
         createSocket :: N.AddrInfo -> IO N.Socket
-        createSocket addr = mapExceptionIO insufficientResources $ do
-          sock <- N.socket (N.addrFamily addr) N.Stream N.defaultProtocol
-          -- putStrLn $ "Created client socket " ++ show sock
-          return sock
+        createSocket addr = mapExceptionIO insufficientResources $
+          N.socket (N.addrFamily addr) N.Stream N.defaultProtocol
     
         invalidAddress, insufficientResources, failed :: IOException -> TransportError ConnectErrorCode
         invalidAddress        = TransportError ConnectNotFound . show 
