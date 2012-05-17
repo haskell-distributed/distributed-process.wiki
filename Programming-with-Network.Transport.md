@@ -40,3 +40,7 @@ The client will consist of a single main function.
 When we start the client we expect three command line arguments. Since the client will itself be a network endpoint, we need to know the IP address and port number to use for the client. Moreover, we need to know the address of the server. 
 
       [host, port, serverAddr] <- getArgs
+
+Next we need to initialize the Network.Transport layer using `createTransport` from `Network.Transport.TCP` (in this tutorial we will use the TCP instance of Network.Transport). The type of `createTransport` is:
+
+    createTransport :: N.HostName -> N.ServiceName -> IO (Either IOException Transport)
