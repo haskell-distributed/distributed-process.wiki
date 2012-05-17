@@ -45,7 +45,7 @@ The client will consist of a single main function.
     main :: IO ()
     main = do
 
-When we start the client we expect three command line arguments. Since the client will itself be a network endpoint, we need to know the IP address and port number to use for the client. Moreover, we need to know the address of the server. 
+When we start the client we expect three command line arguments. Since the client will itself be a network endpoint, we need to know the IP address and port number to use for the client. Moreover, we need to know the endpoint address of the server (the server will print this address to the console when it is started):
 
       [host, port, serverAddr] <- getArgs
 
