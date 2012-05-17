@@ -14,7 +14,7 @@ This design was heavily influenced by the design of the Common Communication Int
 
 It is intended that `Network.Transport` can be instantiated to use many different protocols for message passing: TCP/IP, UDP, MPI, CCI, ZeroMQ, ssh, MVars, Unix pipes and more. Currently, we offer a TCP/IP transport and (mostly for demonstration purposes) an in-memory `Chan`-based transport.
 
-> **Package status**: The TCP/IP implementation of Network.Transport should be usable, if not completely stable yet. The design of the transport layer may also still change. Feedback and suggestions are most welcome.
+> **Package status**: The TCP/IP implementation of Network.Transport should be usable, if not completely stable yet. The design of the transport layer may also still change. Feedback and suggestions are most welcome. Email [Duncan](mailto:duncan@well-typed.com) or [Edsko](mailto:edsko@well-typed.com) at Well-Typed or find us at #HaskellTransportLayer on freenode.
 
 # Hello World
 
