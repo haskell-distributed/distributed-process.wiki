@@ -42,7 +42,7 @@ Consider the situation shown in the diagram above, and suppose that endpoint 198
 At this point there is a TCP connection between _A_ and _B_ but not yet a Network.Transport connection; at this point, however, the procedure is the same for all connection requests from _A_ to _B_ (as well as as from _B_ to _A_):
 
 * _A_ sends a `RequestConnectionId` message to _B_ across the existing TCP connection.
-* _B_ creates a new connection ID and sends it back to _A_. At this point _B_ will output a `ConnectionOpened` on _B_s endpoint.
+* _B_ creates a new connection ID and sends it back to _A_. At this point _B_ will output a `ConnectionOpened` on _B_'s endpoint.
 
 > A complication arises when _A_ and _B_ simultaneously attempt to connect each other and no TCP connection has yet been set up. In this case _two_ TCP connections will be created; _B_ will accept the connection request from _A_, keeping the first TCP connection, but _A_ will reply with `ConnectionRequestCrossed`, denying the connection request from _B_, and then close the socket. 
 
