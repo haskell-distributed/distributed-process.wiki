@@ -45,7 +45,7 @@ Next we need to initialize the Network.Transport layer using `createTransport` f
 
     createTransport :: N.HostName -> N.ServiceName -> IO (Either IOException Transport)
 
-(where `N` is an alias for `Network.Socket). For the sake of this tutorial we are going to ignore all error handling, so we are going to assume it will return a `Right` transport:
+(where `N` is an alias for `Network.Socket`). For the sake of this tutorial we are going to ignore all error handling, so we are going to assume it will return a `Right` transport:
 
       Right transport <- createTransport host port 
 
