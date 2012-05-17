@@ -183,3 +183,13 @@ Finally, we need to define `onCtrlC`; `p onCtrlC q` will run `p`; if this is int
         isUserInterrupt :: AsyncException -> Maybe () 
         isUserInterrupt UserInterrupt = Just ()
         isUserInterrupt _             = Nothing
+
+## Conclusion
+
+In this tutorial, we have implemented a small echo client and server to illustrate how the `Network.Transport` abstraction layer can be used.
+
+<!-- would it be possible to have some a sentence or two of commentary here about N.T? -->
+
+See the [`Network.Transport` wiki page](https://github.com/haskell-distributed/distributed-process/wiki/Network.Transport) for more details.
+
+<!-- are there links to other things people who read this tutorial would want to know about? -->
