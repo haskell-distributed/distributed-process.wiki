@@ -13,9 +13,11 @@ Here is what it will look like. We can start the server on one host:
     # ./tutorial-server 192.168.1.108 8080
     Echo server started at "192.168.1.108:8080:0"
 
-then start the client on another. The client opens a connection to the server, sends "ping", and prints all the messages it receives from the server:
+then start the client on another. The client opens a connection to the server, sends "Hello world", and prints all the `Events` it receives:
 
     # ./tutorial-client 192.168.1.109 8080 192.168.1.108:8080:0
     ConnectionOpened 1024 ReliableOrdered "192.168.1.108:8080:0"
     Received 1024 ["Hello world"]
     ConnectionClosed 1024
+
+As expected, the client receives three messages: the first event tells the client that the server opened a connection back to the client; the second event tells the client that it received a message on connection 1024 (that is, the connection from the server), and the final event tells the client that the server closed its connection to the client again.
