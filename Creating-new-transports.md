@@ -21,15 +21,18 @@ The following picture is a schematic overview of how the Network.Transport conce
 * The heavyset lines represent (heavyweight, bidirectional) TCP connections; the squiggly lines represent Transport level (lightweight, unidirectional) connections. The TCP transport guarantees that at most a single TCP connection will be set up between any pair of endpoints; all lightweight connections get multiplexed over this single connection.
 * All squiggly lines end up in a single fat dot in the middle of the endpoint. This represents a `Chan` on which all endpoint `Event`s are posted. 
 
-***
+## Setup (`createTransport`)
 
-OLD
+When a TCP transport is created at host 192.51.100.1, port 1080, `createTransport` sets up a socket, binds it to 192.51.100.1:1080, and then spawns a thread to listen for incoming requests. This thread will handle the connection requests for all endpoints on this TCP node: individual endpoints do _not_ set up their own listening sockets.
 
-***
+This is the only set up that `Network.Transport.TCP.createTransport` needs to do. 
 
-# Setup
+## Creating new endpoints (`newEndPoint`)
 
-The amount of setup required in `createTransport` will vary from one transport to another. For the case of the TCP transport `createTransport` creates a socket which listens on the specified host/port for incoming connection requests. Addresses of `EndPoint`s in the TCP transport are a triplet `host:port:id`, where the endpoint identifiers are created at every call to `newEndPoint`. Individual endpoints do _not_ set up their own listening sockets; instead, when endpoint A wants to connect to endpoint B at address 198.51.100.1:10080:7 it connects to the socket at 192.51.100.1:10080 and then sends a message that it is interested in endpoint #7.
+In the TCP transport the set up of new endpoints is straightforward. We only need to create a new `Chan` on which we will output all the events and allocate a new ID for the endpoint. Now `receive` is just `readChan` and `address` is the triplet `host:port:ID`
+
+## Setup up new connections (`connect`)
+ 
 
 
 
