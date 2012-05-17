@@ -60,3 +60,4 @@ We create a "server" and a "client" (each represented by an `EndPoint`). The ser
 
 * [[Programming with Network.Transport]] introduces `Network.Transport` from an application developer's point of view.
 * [[Creating New Transports]] describes how to design new instantiations of `Network.Transport` for other messaging protocols, and describes the TCP transport in some detail as a guiding example.
+* [[New backend and transport design]] has some notes about the design of the transport layer. Note however that this page is currently out of date.
