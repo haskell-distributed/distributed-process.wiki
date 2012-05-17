@@ -126,5 +126,5 @@ We will write the main function first:
       putStrLn $ "Echo server started at " ++ show (address endpoint)
       readMVar serverDone `onCtrlC` closeTransport transport
 
-This is very similar to the `main` function for the client. We get the hostname and port number that the server should use and create a transport and an endpoint. Then we fork a thread to do the real work. We will write `echoServer` next; for now, suffices to note that `echoServer will signal on the MVar `serverDone` when it completes, so that the main thread knows when to exit. Don't worry about `onCtrlC` for now; it does what the name suggests.
+This is very similar to the `main` function for the client. We get the hostname and port number that the server should use and create a transport and an endpoint. Then we fork a thread to do the real work. We will write `echoServer` next; for now, suffices to note that `echoServer` will signal on the MVar `serverDone` when it completes, so that the main thread knows when to exit. Don't worry about `onCtrlC` for now; it does what the name suggests.
 
