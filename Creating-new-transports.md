@@ -27,7 +27,7 @@ When a TCP transport is created at host 192.51.100.1, port 1080, `createTranspor
 
 This is the only set up that `Network.Transport.TCP.createTransport` needs to do. 
 
-## Creating new endpoints (`newEndPoint`)
+## Creating new endpoints (`newEndPoint`)
 
 In the TCP transport the set up of new endpoints is straightforward. We only need to create a new `Chan` on which we will output all the events and allocate a new ID for the endpoint. Now `receive` is just `readChan` and `address` is the triplet `host:port:ID`
 
@@ -35,8 +35,11 @@ In the TCP transport the set up of new endpoints is straightforward. We only nee
 
 Consider the situation shown in the diagram above, and suppose that endpoint 198.51.100.1:1081:0 (lets call it _A_) wants to connect to 198.51.100.2:1080:1 (_B_). Since there is no TCP connection between these two endpoints yet we must set one up.
 
-* _A_ creates a socket and connects to 198.51.100.2:1080. The transport thread at 198.51.100.2 accepts the connection. _A_ now sends to messages across the socket: first, the ID of the remote endpoint it wants to connect to (1) and then it own full address (192.51.100.1:1081:0). The first message is necessary because the remote transport is responsible for handling the connection requests for all its endpoints. The second message is necessary to ensure that when _B_ subsequently attempts to `connect` to _A_ we know that a TCP connection to _A_ is already available.
+* _A_ creates a socket and connects to 198.51.100.2:1080. The transport thread at 198.51.100.2 accepts the connection.
+* _A_ now sends two messages across the socket: first, the ID of the remote endpoint it wants to connect to (1) and then it own full address (192.51.100.1:1081:0). The first message is necessary because the remote transport is responsible for handling the connection requests for all its endpoints. The second message is necessary to ensure that when _B_ subsequently attempts to `connect` to _A_ we know that a TCP connection to _A_ is already available.
+* _B_ will respond with `ConnectionRequestAccepted` and spawn a thread to listen for incoming messages on the newly created TCP connection. 
 
+At this point there is a TCP connection between _A_ and _B_ but not yet a Network.Transport connection. 
 
 
 
