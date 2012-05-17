@@ -44,3 +44,29 @@ When we start the client we expect three command line arguments. Since the clien
 Next we need to initialize the Network.Transport layer using `createTransport` from `Network.Transport.TCP` (in this tutorial we will use the TCP instance of Network.Transport). The type of `createTransport` is:
 
     createTransport :: N.HostName -> N.ServiceName -> IO (Either IOException Transport)
+
+(where `N` is an alias for `Network.Socket). For the sake of this tutorial we are going to ignore all error handling, so we are going to assume it will return a `Right` transport:
+
+      Right transport <- createTransport host port 
+
+Next we need to create an EndPoint for the client. Again, we are going to ignore errors:
+
+      Right endpoint  <- newEndPoint transport
+
+Now that we have an endpoint we can connect to the server, after we convert the `String` we got from `getArgs` to an `EndPointAddress`:
+
+      let addr = EndPointAddress (fromString serverAddr)
+      Right conn <- connect endpoint addr ReliableOrdered
+
+`ReliableOrdered` means that the connection will be reliable (no messages will be lost) and ordered (messages will arrive in order). For the case of the TCP transport this makes no difference (_all_ connections are reliable and ordered), but this may not be true for other transports. 
+
+Sending on our new connection is very easy:
+
+      send conn [fromString "Hello world"]
+
+(`send` takes as argument an array of `ByteString`s). Finally, we can close the connection:
+
+      close conn
+
+
+ 
