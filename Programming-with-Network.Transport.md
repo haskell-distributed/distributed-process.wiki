@@ -1,4 +1,4 @@
-** This page is under construction **
+**This page is under construction**
 
 This is a tutorial introduction to `Network.Transport`. Network.Transport is a network abstraction layer which offers the following concepts:
 
