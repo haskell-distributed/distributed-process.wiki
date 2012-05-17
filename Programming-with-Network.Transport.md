@@ -32,7 +32,7 @@ Note that the server prints its address ("192.168.1.108:8080:0") to the console 
 
 # The client
 
-We will start with the client (([tutorial-client.hs](https://github.com/haskell-distributed/distributed-process/blob/master/doc/tutorial/tutorial-client.hs)), because it is simpler. We first need a bunch of imports:
+We will start with the client ([tutorial-client.hs](https://github.com/haskell-distributed/distributed-process/blob/master/doc/tutorial/tutorial-client.hs)), because it is simpler. We first need a bunch of imports:
 
     import Network.Transport
     import Network.Transport.TCP (createTransport)
@@ -103,7 +103,7 @@ That's it! Here is the entire client again:
 
 # The server
 
-The server is slightly more complicated, but only slightly. As for the client, we start with a bunch of imports:
+The server ([tutorial-server.hs](https://github.com/haskell-distributed/distributed-process/blob/master/doc/tutorial/tutorial-server.hs)) is slightly more complicated, but only slightly. As for the client, we start with a bunch of imports:
 
     import Network.Transport
     import Network.Transport.TCP (createTransport)
