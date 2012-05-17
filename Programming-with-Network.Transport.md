@@ -130,3 +130,50 @@ This is very similar to the `main` function for the client. We get the hostname 
 
 The goal of `echoServer` is simple: whenever somebody opens a connection to us, open a connection to them; whenever somebody sends us a message, echo that message; and whenever somebody closes their connection to us, we are going to close our connection to them. 
 
+`Event` is defined in `Network.Transport` as
+
+    data Event = 
+        Received ConnectionId [ByteString]
+      | ConnectionClosed ConnectionId
+      | ConnectionOpened ConnectionId Reliability EndPointAddress 
+      | EndPointClosed
+      ...
+
+(there are few other events, which we are going to ignore). `ConnectionId`s help us distinguish messages sent on one connection from messages sent on another. In `echoServer` we are going to maintain a mapping from those `ConnectionId`s to the connections that we will use to reply:
+
+* Whenever somebody opens a connection, we open a connection in the other direction and add it to the map.
+* Whenever we receive a message, we lookup the corresponding return connection and echo the message back.
+* Whenever somebody closes the connection, we lookup and close the corresponding return connection.
+
+Finally, when we receive the `EndPointClosed` message we signal to the main thread that we are doing and terminate. We will receive this message when the main thread calls `closeTransport` (that is, when the user presses Control-C). 
+
+
+    echoServer :: EndPoint -> MVar () -> IO ()
+    echoServer endpoint serverDone = go Map.empty
+      where
+        go :: Map ConnectionId Connection -> IO () 
+        go cs = do
+          event <- receive endpoint
+          case event of
+            ConnectionOpened cid rel addr -> do
+              Right conn <- connect endpoint addr rel 
+              go (Map.insert cid conn cs) 
+            Received cid payload -> do
+              send (Map.findWithDefault (error $ "Received: Invalid cid " ++ show cid) cid cs) payload 
+              go cs
+            ConnectionClosed cid -> do 
+              close (Map.findWithDefault (error $ "ConnectionClosed: Invalid cid " ++ show cid) cid cs)
+              go (Map.delete cid cs) 
+            EndPointClosed -> do
+              putStrLn "Echo server exiting"
+              putMVar serverDone ()
+
+Finally, we need to define `onCtrlC`; `p onCtrlC q` will run `p`; if this is interrupted by Control-C we run `q` and then try again:
+
+    onCtrlC :: IO a -> IO () -> IO a
+    p `onCtrlC` q = catchJust isUserInterrupt p (const $ q >> p `onCtrlC` q)
+      where
+        isUserInterrupt :: AsyncException -> Maybe () 
+        isUserInterrupt UserInterrupt = Just ()
+        isUserInterrupt _             = Nothing
+
