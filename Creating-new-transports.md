@@ -46,7 +46,17 @@ At this point there is a TCP connection between _A_ and _B_ but not yet a Networ
 
 > A complication arises when _A_ and _B_ simultaneously attempt to connect each other and no TCP connection has yet been set up. In this case _two_ TCP connections will be created; _B_ will accept the connection request from _A_, keeping the first TCP connection, but _A_ will reply with `ConnectionRequestCrossed`, denying the connection request from _B_, and then close the socket. 
 
- 
+## Sending messages (`send`)
+
+To send a message from _A_ to _B_ the payload is given a Transport header consisting of the message length and the connection ID. When _B_ receives the message it posts a `Received` event.
+
+## Closing a connection
+
+To close a connection, _A_ just sends a `CloseConnection` request to _B_, and _B_ will post a `ConnectionClosed` event.
+
+When there are no more Transport connections between two endpoints the TCP connection between them is torn down.
+
+> Actually, it's not quite that simple, because _A_ and _B_ need to agree that the TCP connection is no longer required. _A_ might think that the connection can be torn down, but there might be a `RequestConnectionId` message from _B_ to _A_ in transit in the network. _A_ and _B_ both do reference counting on the TCP connection. When _A_'s reference count for its connection to _B_ reaches zero it will send a `CloseSocket request to _B_. When _B_ receives it, and it's refcount for its connection to _A_ is also zero, it will close its socket and reply with a reciprocal `CloseSocket` to _A_. If however _B_ had already sent a `RequestConnectionId` to _A_ it will simply ignore the `CloseSocket` request, and when _A_ receives the `RequestConnectionId` it simply forgets it ever sent the `CloseSocket` request.
 
 
 
