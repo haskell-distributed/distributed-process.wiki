@@ -75,7 +75,44 @@ Network.Transport API functions should not throw any exceptions, but declare exp
             -> Reliability      -- ^ Desired reliability of the connection
             -> IO (Either (TransportError ConnectErrorCode) Connection)
 
+`TransportError` is defined as
 
+    data TransportError error = TransportError error String
+      deriving Typeable
 
+and has `Show` and `Exception` instances so that application code has the option of `throw`ing returned errors. Here is a typical example of error handling in the TCP transport; it is an internal function that does the initial part of the TCP connection setup: create a new socket, and the remote endpoint ID we're interested in and our own address, and then wait for and return the response:
 
+    socketToEndPoint :: EndPointAddress -- ^ Our address 
+                     -> EndPointAddress -- ^ Their address
+                     -> IO (Either (TransportError ConnectErrorCode) (N.Socket, ConnectionRequestResponse)) 
+    socketToEndPoint (EndPointAddress ourAddress) theirAddress = try $ do 
+        (host, port, theirEndPointId) <- case decodeEndPointAddress theirAddress of 
+          Nothing  -> throw (failed . userError $ "Could not parse")
+          Just dec -> return dec
+        addr:_ <- mapExceptionIO invalidAddress $ N.getAddrInfo Nothing (Just host) (Just port)
+        bracketOnError (createSocket addr) N.sClose $ \sock -> do
+          mapExceptionIO failed $ N.setSocketOption sock N.ReuseAddr 1
+          mapExceptionIO invalidAddress $ N.connect sock (N.addrAddress addr) 
+          response <- mapExceptionIO failed $ do
+            sendMany sock (encodeInt32 theirEndPointId : prependLength [ourAddress]) 
+            recvInt32 sock
+          case tryToEnum response of
+            Nothing -> throw (failed . userError $ "Unexpected response")
+            Just r  -> return (sock, r)
+      where
+        createSocket :: N.AddrInfo -> IO N.Socket
+        createSocket addr = mapExceptionIO insufficientResources $ do
+          sock <- N.socket (N.addrFamily addr) N.Stream N.defaultProtocol
+          -- putStrLn $ "Created client socket " ++ show sock
+          return sock
+    
+        invalidAddress, insufficientResources, failed :: IOException -> TransportError ConnectErrorCode
+        invalidAddress        = TransportError ConnectNotFound . show 
+        insufficientResources = TransportError ConnectInsufficientResources . show 
+        failed                = TransportError ConnectFailed . show
+
+Note how exceptions get mapped to `TransportErrors` using `mapExceptionID`, which is defined in `Network.Transport.Internal` as
+
+    mapExceptionIO :: (Exception e1, Exception e2) => (e1 -> e2) -> IO a -> IO a
+    mapExceptionIO f p = catch p (throw . f)
 
