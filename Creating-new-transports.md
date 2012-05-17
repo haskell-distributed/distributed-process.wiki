@@ -48,6 +48,8 @@ At this point there is a TCP connection between _A_ and _B_ but not yet a Networ
 
 > A complication arises when _A_ and _B_ simultaneously attempt to connect each other and no TCP connection has yet been set up. In this case _two_ TCP connections will temporarily be created; _B_ will accept the connection request from _A_, keeping the first TCP connection, but _A_ will reply with `ConnectionRequestCrossed`, denying the connection request from _B_, and then close the socket. 
 
+Note that connection IDs are _locally_ unique. When _A_ and _B_ both connect to _C_, then _C_ will receive two `ConnectionOpened` events with IDs (say) 1024 and 1025. However, when _A_ connects to _B_ and _C_, then it is entirely possible that the connection ID that _A_ receives from both _B_ and _C_ is identical. Connection IDs for outgoing connections are however not visible to application code.
+
 ## Sending messages (`send`)
 
 To send a message from _A_ to _B_ the payload is given a Transport header consisting of the message length and the connection ID. When _B_ receives the message it posts a `Received` event.
