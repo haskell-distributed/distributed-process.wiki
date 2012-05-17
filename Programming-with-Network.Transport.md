@@ -8,7 +8,7 @@ Network.Transport is a network abstraction layer which offers the following conc
 * `Connection`s between endpoint are lightweight and unidirectional (`send` but no per-connection receive)
 * Endpoints are notified of `Event`s such as incoming messages and new or closed incoming connections.
 
-In this tutorial we will create a simple "echo" server _S_. Whenever a client _C_ opens a new connection _c_ to _S_, _S_ in turns opens a connection _c'_ to _C_. All messages that _C_ sends to _S_ on _c_ will be echoed by _S_ on _c'_ back to _C_.
+In this tutorial we will create a simple "echo" server. Whenever a client opens a new connection to the server, the server in turns opens a connection back to the client. All messages that the client sends to the server will echoed by the server back to the client.
 
 Here is what it will look like. We can start the server on one host:
 
