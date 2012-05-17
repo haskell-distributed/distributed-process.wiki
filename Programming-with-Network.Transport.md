@@ -7,3 +7,15 @@ This is a tutorial introduction to `Network.Transport`. Network.Transport is a n
 * Endpoints are notified of `Event`s such as incoming messages and new or closed incoming connections.
 
 In this tutorial we will create a simple "echo" server _S_. Whenever a client _C_ opens a new connection _c_ to _S_, _S_ in turns opens a connection _c'_ to _C_. All messages that _C_ sends to _S_ on _c_ will be echoed by _S_ on _c'_ back to _C_.
+
+Here is what it will look like. We can start the server on one host:
+
+    # ./tutorial-server 192.168.1.108 8080
+    Echo server started at "192.168.1.108:8080:0"
+
+then start the client on another. The client opens a connection to the server, sends "ping", and prints all the messages it receives from the server:
+
+    # ./tutorial-client 192.168.1.109 8080 192.168.1.108:8080:0
+    ConnectionOpened 1024 ReliableOrdered "192.168.1.108:8080:0"
+    Received 1024 ["Hello world"]
+    ConnectionClosed 1024
