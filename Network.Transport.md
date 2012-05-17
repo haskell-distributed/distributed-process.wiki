@@ -49,7 +49,7 @@ For a flavour of what programming with `Network.Transport` looks like, here is a
       forkIO $ do
         Right endpoint <- newEndPoint transport
         Right conn     <- do addr <- readMVar serverAddr 
-                             connect endpoint addr ReliableOrdered
+                             connect endpoint addr ReliableOrdered defaultConnectHints
         send conn [fromString "Hello world"]
         putMVar clientDone ()
     
