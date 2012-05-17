@@ -20,7 +20,11 @@ then start the client on another. The client opens a connection to the server, s
     Received 1024 ["Hello world"]
     ConnectionClosed 1024
 
-As expected, the client receives three messages: the first event tells the client that the server opened a connection back to the client; the second event tells the client that it received a message on connection 1024 (that is, the connection from the server), and the final event tells the client that the server closed its connection to the client again.
+The client receives three `Event`s:
+
+1. The server (with address "192.168.1.108:8080:0") opened a connection back to the client. The ID of this connection is 1024, and the connection is reliable and ordered (see below).
+2. Received a message on connection 1024: that is, on the connection the server just opened. This is the server echoing the message we sent.
+3. Connection 1024 was closed. 
 
 # The client
 
