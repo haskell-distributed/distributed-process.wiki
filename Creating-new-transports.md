@@ -66,4 +66,16 @@ When there are no more Transport connections between two endpoints the TCP conne
 
 In the TCP transport `createTransport` needs to do some setup, `newEndPoint` barely needs to do any at all, and `connect` needs to set up a TCP connection when none yet exists to the destination endpoint. In Transport instances for connectionless protocols this balance of work will be different. For instance, for a UDP transport `createTransport` may barely need to do any setup, `newEndPoint` may set up a UDP socket for the endpoint, and `connect` may only have to setup some internal datastructures and send a UDP message.
 
+# Error handling
+
+Network.Transport API functions should not throw any exceptions, but declare explicitly in their types what errors can be returned. This means that we are very explicit about which errors can occur, and moreover map Transport-specific errors ("socket unavailable") to generic Transport errors ("insufficient resources"). A typical example is `connect` with type:
+
+    connect :: EndPoint         -- ^ Local endpoint
+            -> EndPointAddress  -- ^ Remote endpoint
+            -> Reliability      -- ^ Desired reliability of the connection
+            -> IO (Either (TransportError ConnectErrorCode) Connection)
+
+
+
+
 
