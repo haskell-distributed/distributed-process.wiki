@@ -148,22 +148,32 @@ Finally, when we receive the `EndPointClosed` message we signal to the main thre
     echoServer :: EndPoint -> MVar () -> IO ()
     echoServer endpoint serverDone = go empty
       where
-        go :: Map ConnectionId Connection -> IO () 
+        go :: Map ConnectionId (MVar Connection) -> IO () 
         go cs = do
           event <- receive endpoint
           case event of
             ConnectionOpened cid rel addr -> do
-              Right conn <- connect endpoint addr rel 
-              go (insert cid conn cs) 
+              connMVar <- newEmptyMVar
+              forkIO $ do
+                Right conn <- connect endpoint addr rel 
+                putMVar connMVar conn 
+              go (insert cid connMVar cs) 
             Received cid payload -> do
-              send (cs ! cid) payload 
+              forkIO $ do
+                conn <- readMVar (cs ! cid)
+                send conn payload 
+                return ()
               go cs
             ConnectionClosed cid -> do 
-              close (cs ! cid)
+              forkIO $ do
+                conn <- readMVar (cs ! cid)
+                close conn 
               go (delete cid cs) 
             EndPointClosed -> do
               putStrLn "Echo server exiting"
               putMVar serverDone ()
+
+This implements almost exactly what we described above. The only complication is that we want to avoid blocking the receive queue; so for every message that comes in we spawn a new thread to deal with it. Since is therefore possible that we receive the `Received` event before an outgoing connection has been established, we map connection IDs to MVars containing connections. 
 
 Finally, we need to define `onCtrlC`; `p onCtrlC q` will run `p`; if this is interrupted by Control-C we run `q` and then try again:
 
