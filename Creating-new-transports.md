@@ -21,6 +21,10 @@ The following picture is a schematic overview of how the Network.Transport conce
 * The heavyset lines represent (heavyweight, bidirectional) TCP connections; the squiggly lines represent Transport level (lightweight, unidirectional) connections. The TCP transport guarantees that at most a single TCP connection will be set up between any pair of endpoints; all lightweight connections get multiplexed over this single connection.
 * All squiggly lines end up in a single fat dot in the middle of the endpoint. This represents a `Chan` on which all endpoint `Event`s are posted. 
 
+# Implementation
+
+We briefly discuss the implementation of the most important functions in the Transport API.
+
 ## Setup (`createTransport`)
 
 When a TCP transport is created at host 192.51.100.1, port 1080, `createTransport` sets up a socket, binds it to 192.51.100.1:1080, and then spawns a thread to listen for incoming requests. This thread will handle the connection requests for all endpoints on this TCP node: individual endpoints do _not_ set up their own listening sockets.
@@ -58,5 +62,8 @@ When there are no more Transport connections between two endpoints the TCP conne
 
 > Actually, it's not quite that simple, because _A_ and _B_ need to agree that the TCP connection is no longer required. _A_ might think that the connection can be torn down, but there might be a `RequestConnectionId` message from _B_ to _A_ in transit in the network. _A_ and _B_ both do reference counting on the TCP connection. When _A_'s reference count for its connection to _B_ reaches zero it will send a `CloseSocket` request to _B_. When _B_ receives it, and its refcount for its connection to _A_ is also zero, it will close its socket and reply with a reciprocal `CloseSocket` to _A_. If however _B_ had already sent a `RequestConnectionId` to _A_ it will simply ignore the `CloseSocket` request, and when _A_ receives the `RequestConnectionId` it simply forgets it ever sent the `CloseSocket` request.
 
+# Transport instances for connectionless protocols
+
+In the TCP transport `createTransport` needs to do some setup, `newEndPoint` barely needs to do any at all, and `connect` needs to set up a TCP connection when none yet exists to the destination endpoint. In Transport instances for connectionless protocols this balance of work will be different. For instance, for a UDP transport `createTransport` may barely need to do any setup, `newEndPoint` may set up a UDP socket for the endpoint, and `connect` may only have to setup some internal datastructures and send a UDP message.
 
 
