@@ -15,7 +15,7 @@ The following picture is a schematic overview of how the Network.Transport conce
 ![The TCP transport](https://github.com/haskell-distributed/distributed-process/raw/master/doc/NetworkTCP.png)
 
 * The blue boxes represent `Transport` instances. At the top we have two Transport instances on the same TCP node 198.51.100.1. These could be as part of the same Haskell process or, perhaps more typically, in separate processes. Different Transport instances on the same host must get a different port number.
-* The red boxes represent `EndPoint`s. A Transport can have multiple EndPoints (or none). EndPointAddresses in the TCP transport are triplets `TCP host:TCP port:endpoint ID`. 
+* The orange boxes represent `EndPoint`s. A Transport can have multiple EndPoints (or none). EndPointAddresses in the TCP transport are triplets `TCP host:TCP port:endpoint ID`. 
 * The heavyset lines represent (heavyweight, bidirectional) TCP connections; the squiggly lines represent Transport level (lightweight, unidirectional) connections. The TCP transport guarantees that at most a single TCP connection will be set up between any pair of endpoints; all lightweight connections get multiplexed over this single connection.
 * All squiggly lines end up in a single fat dot in the middle of the endpoint. This represents a `Chan` on which all endpoint `Event`s are posted. 
 
