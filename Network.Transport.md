@@ -73,4 +73,4 @@ If you want to help with the development of `Network.Transport`, you can help in
 
 Note however that the goal of `Network.Transport` is _not_ to provide a general purpose network abstraction layer, but rather it is designed to support certain kinds of applications. [[New backend and transport design]] contains some notes about this, although it is sadly out of date and describes an older version of the API.
 
-If you are interested in helping out, please add a brief paragraph to [[Contributors]] so that we can coordinate the efforts.
+If you are interested in helping out, please add a brief paragraph to [[Applications and Other Protocols]] so that we can coordinate the efforts.
