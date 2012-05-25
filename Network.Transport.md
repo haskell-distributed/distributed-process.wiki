@@ -63,3 +63,14 @@ We create a "server" and a "client" (each represented by an `EndPoint`). The ser
 * [[Programming with Network.Transport]] introduces `Network.Transport` from an application developer's point of view.
 * [[Creating New Transports]] describes how to design new instantiations of `Network.Transport` for other messaging protocols, and describes the TCP transport in some detail as a guiding example.
 * [[New backend and transport design]] has some notes about the design of the transport layer. Note however that this page is currently out of date.
+
+# How can I help?
+
+If you want to help with the development of `Network.Transport`, you can help in one of two ways:
+
+1. Play with the TCP implementation. Do the tutorial [[Programming with Network.Transport]]. Write some simple applications. Make it break and report the bugs. 
+2. If you have domain specific knowledge of other protocols (UDP, MPI, CCI, ZeroMQ, ssh, sctp, RUDP, enet, UDT, etc.) and you think it would be useful to have a Transport implementation for that protocol, then implement it! [[Creating New Transports]] might be a good place to start. Not only would it be great to have lots of supported protocols, but the implementation of other protocols is also a good test to see if the abstract interface that we provide in `Network.Transport` is missing anything.
+
+Note however that the goal of `Network.Transport` is _not_ to provide a general purpose network abstraction layer, but rather it is designed to support certain kinds of applications. [[New backend and transport design]] contains some notes about this, although it is sadly out of date and describes an older version of the API.
+
+If you are interested in helping out, please add a brief paragraph to [[Contributors]] so that we can coordinate the efforts.
