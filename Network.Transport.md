@@ -2,9 +2,13 @@
 
 `Network.Transport` is a Network Abstraction Layer which provides the following high-level concepts:
 
-* Nodes in the network are represented by `EndPoint`s
-* `Connection`s between `EndPoint`s are unidirectional (they offer `send` but no per-connection receive)
-* `EndPoint`s are notified of `Event`s such as new or broken incoming connections and incoming messages.
+* Nodes in the network are represented by `EndPoint`s. These are heavyweight stateful objects.
+* Each `EndPoint` has an `EndPointAddress` which can be serialised.
+* Connections can be established from one `EndPoint` to another using the `EndPointAddress` of the remote end
+* Connections between `EndPoint`s are unidirectional and lightweight
+* Outgoing messages are sent via a `Connection` object that represents the sending end of the connection
+* Incoming messages for **all** of the incoming connections on an `EndPoint` are collected via a shared receive queue
+* In addition to incoming messages, `EndPoint`s are notified of other `Event`s such as new connections or broken connections.
 
 This design was heavily influenced by the design of the Common Communication Interface ([CCI](http://www.olcf.ornl.gov/center-projects/common-communication-interface/)). Important design goals are:
 
