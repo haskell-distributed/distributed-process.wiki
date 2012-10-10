@@ -27,7 +27,7 @@ For a flavour of what programming with `Network.Transport` looks like, here is a
 
 
     import Network.Transport
-    import Network.Transport.TCP (createTransport)
+    import Network.Transport.TCP (createTransport, defaultTCPParameters)
     import Control.Concurrent
     import Control.Monad
     import Data.String
@@ -37,7 +37,7 @@ For a flavour of what programming with `Network.Transport` looks like, here is a
       serverAddr <- newEmptyMVar
       clientDone <- newEmptyMVar
     
-      Right transport <- createTransport "127.0.0.1" "10080"
+      Right transport <- createTransport "127.0.0.1" "10080" defaultTCPParameters
       
       -- "Server"
       forkIO $ do
