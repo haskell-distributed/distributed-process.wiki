@@ -57,16 +57,6 @@ The one exception to this is probably imports/exports, which we *are* a
 bit finicky about: 
 
 ```haskell
--- this is not so good
-import qualified Foo.Bar.Baz as Bz
-import           Data.Binary       (Binary (..), getWord8,
-                                    putWord8)
-import           Data.Blah
--- this indentation will be *wrong* as soon as we import
--- something from a great big long (package) name
-import           Data.Boom         (Boomable) 
-
--- this is better
 import qualified Foo.Bar.Baz as Bz
 import Data.Binary
   ( Binary (..),
@@ -75,7 +65,7 @@ import Data.Binary
   )
 import Data.Blah
 import Data.Boom (Typeable)
-```   
+```
 
 Personally I don't care *that much* about alignment for other things,
 but as always, try to follow the convention in the file you're editing
