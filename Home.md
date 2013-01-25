@@ -13,7 +13,7 @@ before going into further specific details. There is also a recent [presentation
 Getting Involved
 ----------------
 
-If you're interested in hacking Cloud Haskell then please see the [[Contributing]] wiki page.
+Queries about Cloud Haskell should be directed to the Parallel Haskell Mailing List (parallel-haskell@googlegroups.com) in the first instance. If you're interested in hacking Cloud Haskell then please see the [[Contributing]] wiki page and additional help can be obtained on the [Developers Forum/Mailing List](https://groups.google.com/forum/?fromgroups=#!forum/cloud-haskell-developers).
 
 Infrastructure
 --------------
