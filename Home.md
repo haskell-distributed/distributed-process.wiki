@@ -3,12 +3,17 @@ of a distributed computing interface, where processes communicate with
 one another through explicit message passing rather than shared
 memory.  The modules contained are intended to provide functionality
 for distributed computing, using the model described in
-[Towards Cloud Haskell](http://research.microsoft.com/en-us/um/people/simonpj/papers/parallel/remote.pdf)
+[Towards Haskell in the Cloud](http://research.microsoft.com/en-us/um/people/simonpj/papers/parallel/remote.pdf)
 where Haskell is used to provide computation across nodes that share
 data only through message passing. 
 
 We start with a very high level description of how this library works,
 before going into further specific details. There is also a recent [presentation on Cloud Haskell and this reimplementation](http://sneezy.cs.nott.ac.uk/fun/2012-02/coutts-2012-02-28.pdf).
+
+Getting Involved
+----------------
+
+If you're interested in hacking Cloud Haskell then please see the [[Contributing]] wiki page.
 
 Infrastructure
 --------------
