@@ -30,11 +30,15 @@ main = do
   ....
 ```
 
-And now we have a running node. We can start a new lightweight process with
-`forkProcess`, which takes a node, a `Process` action - because our concurrent
-code will run in the `Process` monad - and returns an address for the process
-in the form of a `ProcessId`. The process id can be used to send messages to
-the running process - here we will send one to ourselves!
+And now we have a running node.
+
+### Spawning processes, sending and receiving messages
+
+We can start a new lightweight process with `forkProcess`, which takes a node,
+a `Process` action - because our concurrent code will run in the `Process`
+monad - and returns an address for the process in the form of a `ProcessId`.
+The process id can be used to send messages to the running process - here we
+will send one to ourselves!
 
 ```
 -- in main
@@ -48,13 +52,14 @@ the running process - here we will send one to ourselves!
 ```
 
 Lightweight processes are implemented as `forkIO` threads. In general we will
-try to forget about that implementation detail, but for now just note that we
-haven't deadlock ourself by sending and receiving like this. Sending a message
-is a completely asynchronous operation - even if the recipient doesn't exist,
-no error will be raised and evaluating `send` will not block the caller.
+try to forget about this implementation detail, but for now just note that we
+haven't deadlocked ourself by sending to and receiving from our own mailbox
+in this fashion. Sending a message is a completely asynchronous operation - even
+if the recipient doesn't exist, no error will be raised and evaluating `send`
+will not block the caller.
 
-Receiving messages is quite the other way around, as this blocks the caller until
-a message matching the expected type arrives in the process (conceptual) mailbox.
+Receiving messages works the other way around, blocking the caller until a message
+matching the expected type arrives in the process (conceptual) mailbox.
 If multiple messages of that type are in the queue, they will be returned in FIFO
 order, otherwise the caller will be blocked until a message arrives that can be
 decoded to the correct type.
@@ -92,6 +97,57 @@ Also note the use of a 'timeout' (given in microseconds), which is available for
 both the `expect` and `receive` variants. This returns `Nothing` unless a message
 can be dequeued from the mailbox within the specified time interval.
 
+### Serializable
+
+Processes can send data if the type implements the `Serializable` typeclass, which is
+done indirectly by implementing `Binary` and deriving `Typeable`. Implementations are
+already provided for primitives and some commonly used data structures.
+
+### Spawning processes on remote nodes
+
+In order to spawn a process on a node we need something of type `Closure (Process ())`.
+In distributed-process if `f : T1 -> T2` then
+
+```haskell
+$(mkClosure 'f) :: T1 -> Closure T2
+```
+That is, the first argument the function we pass to mkClosure will act as the closure
+environment for that process; if you want multiple values in the closure environment,
+you must tuple them up.
+
+In order to spawn a process remotely we will need to configure the remote table
+(see the documentation for more details) and the easiest way to do this, is to
+let the library generate the relevant code for us. For example (taken from the
+distributed-process-platform test suites):
+
+```hasell
+sampleTask :: (TimeInterval, String) -> Process String
+sampleTask (t, s) = sleep t >> return s
+
+$(remotable ['sampleTask])
+```
+
+We can now create a closure environment for `sampleTask` like so:
+
+```haksell
+($(mkClosure 'sampleTask) (seconds 2, "foobar"))
+```
+
+The call to `remotable` generates a remote table and generates a definition
+`__remoteTable :: RemoteTable -> RemoteTable` in our module for us. We can
+compose this with other remote tables in order to come up with a final, merged
+remote table for use in our program:
+
+```haskell
+myRemoteTable :: RemoteTable
+myRemoteTable = Main.__remoteTable initRemoteTable
+
+main :: IO ()
+main = do
+ localNode <- newLocalNode transport myRemoteTable
+ -- etc
+```
+
 ### Stopping processes
 
 Some processes, like the *outer* process in the previous example, will run until
@@ -122,3 +178,21 @@ exit pid reason  -- pid to die, reason given is any `Serializable` message
 kill pid reason  -- reason is a string!
 die reason       -- as 'exit' but kills *us*
 ```
+
+### Typed Channels
+
+Channels provides an alternative to message transmission with `send` and `expect`.
+While `send` and `expect` allow  transmission of messages of any `Serializable`
+type, channels require a uniform type. Channels work like a distributed equivalent
+of Haskell's `Control.Concurrent.Chan`, however they have distinct ends: a single
+receiving port and a corollary send port. We create channels with a call to `newChan`:
+
+```haskell
+newChan :: (Serializable a) => Process (SendPort a, ReceivePort a)
+```
+
+### Linking and monitoring
+
+Processes can be linked to other processes, nodes or channels. Links are unidirectional,
+and guarantee that once the linked object *dies*, the linked process will also be
+terminated.
