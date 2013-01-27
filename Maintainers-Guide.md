@@ -25,3 +25,8 @@ distributed-process-0.4.2 release, but in general they should be added
 ### Follow the [[Contributing]] guidelines
 
 What's good for the goose...
+
+### After releasing, send out a mail
+
+To the Parallel Haskell Mailing List, and anywhere else that makes
+sense.
