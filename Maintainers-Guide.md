@@ -22,6 +22,6 @@ I forgot to add the changes to the changelog when tagging the recent
 distributed-process-0.4.2 release, but in general they should be added
 *before* tagging the release.
 
-### Follow the contributors guidelines
+### Follow the [[Contributing]] guidelines
 
 What's good for the goose...
