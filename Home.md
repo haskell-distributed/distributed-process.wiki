@@ -48,6 +48,8 @@ If you're interested in hacking Cloud Haskell then please read the
 [Developers Forum/Mailing List](https://groups.google.com/forum/?fromgroups=#!forum/cloud-haskell-developers)
 or Parallel Haskell mailing list.
 
+There is a [[Maintainers-Guide]] for those who're actively committing to the project.
+
 LICENSE
 -------
 
