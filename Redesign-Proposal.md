@@ -28,16 +28,22 @@ The key points of this proposal follow. I have separated them into the bits that
 
 * Apply a rather vigorous separation of concerns, and allow for plug-ability of each layer
 * You should be able to implement your own node behaviour, for example, so that use of The Actor Model is a choice you make when building your node - hopefully different behaviours will emerge as people contribute; I can certainly think of several options that differ from the current approach
+* It 
 * Users should not have to rely on code they do not use - e.g. Supervisor forces users to define their {re}start specifications using `Closure (Process ())`, even if their child processes are never hosted remotely. 
 * As per the above, it should be possible to choose a concurrency layer than is local and combine/compose this with remote layers, without losing functionality. Thus I should be able to choose to utilise actors and supervision, without having to take on the pain of remoting unless it's something I want to use
 * Re-design the baseline architecture for distribution around the same level of granularity as the network-transport layer on which distributed haskell relies - connections
 * Related: re-design Cloud Haskell around the notion of typed channels
 * Make typed channels an extensible and composable construct, such that we can conjoin them to form what today would be a `Process` holding multiple `ReceivePort` or `SendPort` handles
-* Make it possible to use typed channels without succumbing to the actor model 
-* Ensure this composability of typed channels allows for combining and modifying send/receive behaviour
-* Ensure that the lightweight connection underlying these channels (which maps to a process) can be monitored, and that the channels themselves can be monitored - this is one of the most complex issues the proposal will need to address 
-* Create a typed channel implementation that maps directly to the current `Process` mailbox, type bound to `Message` 
-* The above typed channel holds the current `CQueue` implementation mapped to it's _read_ implementation, allowing us to continue supporting _selective receive_ using pattern matching, so the current distributed-process of Erlang-in-Haskell can continue to exist as a thing
+* Make it possible to use typed channels without succumbing to the actor model, such that it's possible to pass a handle around and write to, or read from it, anywhere that you can run an stm transaction - technically that's possible today for reads, but with numerous caveats
+* Ensure this composability of typed channels allows for combining and modifying send/receive behaviour - it should be possible to make a channel that is size bound, or blocks senders when full, for example
+* differentiate between local and remote channels at the type level, deliberately sacrificing location transparency, but gaining many advantages for in-process communication, as well as opening up extensibility for local channels to gain new features
+* Ensure that in the case of a remote channel, the lightweight connection underlying these channels (which maps to a process) can be monitored, and that the channels themselves can be monitored - this is one of the most complex issues the proposal will need to address
+* Allow channel implementations to choose their own method of error reporting, whether `Either a b` or synchronous exceptions, or asynchronous exceptions (in the case of channels bound to a thread, which we will need to maintain the erlang style actor implementation) - note that being bound to a thread/Process is an option for this channel type, rather than a constraint, and currently a hidden invariant! 
+* Create a typed channel implementation that maps directly to the current `Process` mailbox, type bound to `Message`, and life cycle bound to the creating thread 
+* The above typed channel holds the current `CQueue` implementation mapped to it's _read_ implementation, allowing us to continue supporting _selective receive_ using pattern matching, so the current distributed-process implementation of Erlang-in-Haskell can continue to exist as a thing, and maintain its current API
+* Improve the concurrency of the current node controller implementation if it is to be maintained for the erlang style of Cloud Haskell 
+
+On this last point, it is only a requirement that we use a single thread to read from the network, and there's no 
 
 ## Motivation
 
