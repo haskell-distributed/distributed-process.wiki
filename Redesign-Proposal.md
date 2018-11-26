@@ -14,7 +14,7 @@ The key points of this proposal follow. I have separated them into the bits that
 
 * The current 0.x.y epoch will be maintained, and continue to receive bug fixes and minor improvements as necessary
 * The current 0.x.y epoch should not hit End Of Service Life until we have reached a beta-quality implementation of whatever replaces it
-* Improvements discovered whilst engineering any replacement, will be back ported to the current 0.x.y epoch 
+* Improvements discovered whilst engineering any replacement, will be back ported to the current 0.x.y epoch where possible
 
 #### Even if we start from the ground up, keep what works
 
@@ -28,12 +28,12 @@ The key points of this proposal follow. I have separated them into the bits that
 
 * Apply a rather vigorous separation of concerns, and allow for plug-ability of each layer
 * You should be able to implement your own node behaviour, for example, so that use of The Actor Model is a choice you make when building your node - hopefully different behaviours will emerge as people contribute; I can certainly think of several options that differ from the current approach
-* Users should not have to rely on code they do not use - e.g. Supervisor forces uses to define their {re}start specifications using `Closure (Process ())`, even if their child processes are never hosted remotely. 
-* As per the above, it should be possible to choose a concurrency layer than is local and combine/compose this with remote behaviours, without losing functionality. Thus I should be able to choose to utilise actors and supervision, without having to take on the pain of exempting unless it's something I want to use
-* Re-design the baseline architecture around the same design ethos as the network-transport layer on which distributed haskell relies - connections
-* In practice, the above means: re-design around the notion of typed channels, which map to what we currently call 
-a `Process`
+* Users should not have to rely on code they do not use - e.g. Supervisor forces users to define their {re}start specifications using `Closure (Process ())`, even if their child processes are never hosted remotely. 
+* As per the above, it should be possible to choose a concurrency layer than is local and combine/compose this with remote layers, without losing functionality. Thus I should be able to choose to utilise actors and supervision, without having to take on the pain of remoting unless it's something I want to use
+* Re-design the baseline architecture for distribution around the same level of granularity as the network-transport layer on which distributed haskell relies - connections
+* Related: re-design Cloud Haskell around the notion of typed channels
 * Make typed channels an extensible and composable construct, such that we can conjoin them to form what today would be a `Process` holding multiple `ReceivePort` or `SendPort` handles
+* Make it possible to use typed channels without succumbing to the actor model 
 * Ensure this composability of typed channels allows for combining and modifying send/receive behaviour
 * Ensure that the lightweight connection underlying these channels (which maps to a process) can be monitored, and that the channels themselves can be monitored - this is one of the most complex issues the proposal will need to address 
 * Create a typed channel implementation that maps directly to the current `Process` mailbox, type bound to `Message` 
