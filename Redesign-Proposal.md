@@ -18,7 +18,7 @@ The key points of this proposal follow. I have separated them into the bits that
 
 #### Even if we start from the ground up, keep what works
 
-* The network-transport abstraction is a good fit, and should be kept as the primary interface between distributed-haskell and whatever underlying communications fabric users want to employ
+* The network-transport abstraction is a good fit for inter-node communication, and should be kept as the primary interface between distributed-haskell and whatever underlying communications fabric users want to employ
 * The current implementation ties applications into a specific serialisation layer, which is less than ideal - try to make the choice of serialisation framework pluggable by defining an API for this
 * I would like to look at cborg, for example, which might subsume the direct use of binary
 * This might necessitate changes to the static/closure supporting libraries
