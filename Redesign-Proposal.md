@@ -12,19 +12,34 @@ The ongoing development of compiler + runtime capabilities for passing static va
 
 Currently the choice is made at the distributed-process level, where we are bound to rank1dynamic, distributed-static, and binary.
 
-#### Performance
+#### Performance, Scalability, and Safety
 
-There are numerous areas where performance suffers considerably under the current implementation of Cloud Haskell. These include (but are probably not limited to)
+There are numerous areas where Cloud Haskell suffers considerably under the current implementation. These include (but are probably not limited to)
 
-##### Networking
+##### Networking Complexities
 
 There are some very tricky technical issues in this space. See for example, [here](https://github.com/haskell-distributed/distributed-process/issues/204), [here](https://github.com/haskell-distributed/distributed-process/pull/199), [here](https://github.com/haskell-distributed/distributed-process/issues/204), [here](https://github.com/haskell-distributed/distributed-process/issues/206), and [here](https://github.com/haskell-distributed/distributed-process/issues/197).
 
 * High likelihood of space leaks if you want ordering guarantees (since every interaction between two processes requires us to hold open a lightweight connection in order to do this) 
 * Blocking behaviour in the transport layer can bring the whole system to a halt (!)
 * Heartbeats would consistently make the CH layer simpler to reason about in the remote case, but it's difficult to know at which layer to introduce these
+* There is no simple way to apply back-pressure to senders in the current architecture
 
-##### Bottlenecks in the local node control plane
+This last point is perhaps a bit contentious. It may be desirable for some classes of application to apply tcp back-pressure, for example if we want to build an API for reactive streams (which I _very much want to write_, and which Haskell would be superbly suited for in so many ways). This is [relatively easy to handle using Akka Streams](https://xebia.com/blog/exploring-akka-streams-tcp-back-pressure/), and the [concurrent performance benchmarks](https://github.com/composewell/streaming-benchmarks) of libraries like [streamly](http://hackage.haskell.org/package/streamly) tell me that Haskell should be super efficient here - not to mention the fantastic throughput the folks at Facebook have got out of GHC to do post/wall spam filtering - but the architecture of Cloud Haskell nodes precludes being able to adjust the way that a system behaves in order to allow for use cases such as these.
+
+Another awkwardness of the way Cloud Haskell's networking implementation is directly tied to the node controller, is that we cannot map sending and receiving to a different concurrency model easily. Clearly having a single forkIO thread handle the incoming events makes sense, but does sending really have to be serialised through a single thread? Since network-transport says nothing about this at the API level, and network-transport-tcp says of its invariants ["INV-SEND: Whenever we send data the remote endpoint must be locked (to avoid interleaving bits of payload)"](https://github.com/haskell-distributed/network-transport-tcp/blob/master/src/Network/Transport/TCP.hs#L387), it's hard to know whether this is a safe thing to do or not, but from a concurrency perspective I would've thought it was vastly better for the sending threads to block - and in fact, the I/O Manager does asynchronous socket I/O under the covers using epoll/kqueue/etc does it not, so this ought to free up other threads to potentially do something useful - rather than serialising all writes through a single NC thread *which is also responsible for handing reads once they've been decoded from the network*...
+
+Having spent quite some time looking at the networking layers from [cardano-sl](https://github.com/input-output-hk/cardano-sl), I think we can utilise network-transport more efficiently and effectively than this, whilst keeping our use at the abstract API level, so that you can still plug in CCI or 0MQ or whatever.
+
+##### Bottlenecks and disasters in the local node control plane
+
+The node controller can block on network writes, in places like [this](https://github.com/haskell-distributed/distributed-process/blob/master/src/Control/Distributed/Process/Node.hs#L716). In addition, the node controller can become a bottle neck for even local sends, when it becomes overloaded, which doesn't take too much. It is, after all, just one forkIO thread, and isn't getting preferential treatment from the runtime/scheduler.
+
+Another major issue is that the NC [unnecessarily deals with message decoding](https://github.com/haskell-distributed/distributed-process/blob/master/src/Control/Distributed/Process/Node.hs#L1058), calling `unsafeCoerce` which might fail quite spectacularly in one instance (for local sends). Elsewhere it [decodes/deserialises data](https://github.com/haskell-distributed/distributed-process/blob/6ddda4fd72642b8283eb70f7b51b2bb496c5ec27/src/Control/Distributed/Process/Internal/Types.hs#L518) - which could take a long time in the case of a large message, and exposes a critical infrastructure thread to potential failure, and elsewhere does something similar by [decoding a message bound to a typed channel](https://github.com/haskell-distributed/distributed-process/blob/master/src/Control/Distributed/Process/Node.hs#L556).
+
+The point about all this, is that we might want to move decoding out of the node controller's path of execution. The semantic arguments about whether we should accept a message that purports to be of type `a` based on its fingerprint and isn't are certainly interesting. An attacker could easily craft such a payload. We might want to black list that connection, or even the endpoint at that point, but it would be nice to do so without our entire node coming down. Moreover, that failure would currently crash the node's internal control plan, or the network listener, but not the processes that are spawned by it, leaving _actors_ running with no idea that they're not only disconnected from the outside world, but that their own execution environment has silently broken.
+
+Other issues would be easier to solve if this conflating of responsibilities wasn't the case in the node controller. It would be easier to manage caching small byte strings, keeping a cache of de-serialized messages, handling decoding errors, and    
 
 #### Awkwardness of adopting Erlang's type insensitive approach to messages in Haskell
 
