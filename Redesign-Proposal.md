@@ -106,7 +106,7 @@ Making the control flow plane pluggable would allow us to easily inject a determ
 
 This leads us nicely on to...
 
-#### The desire for different concurrency semantics, and difficulty utilising where architectures also employ different approaches to concurrency & distribution
+#### The desire for different concurrency semantics, and difficulty utilising Cloud Haskell where architectures also employ different approaches to concurrency & distribution
 
 As we've discussed already, the actor model is just one approach to concurrency and distribution, and Erlang's approach to that is just one option. There are others such as [Distributed Parallel Haskell (HdpH)](https://github.com/PatrickMaier/HdpH), [monad-par](https://github.com/simonmar/monad-par), [meta-par](http://hackage.haskell.org/package/meta-par), [haxl](https://github.com/facebook/Haxl), and so on.
 
@@ -157,5 +157,16 @@ testExternalCall result = do
   killProc srv "done"
 ```
 
-* 
+This still requires us to be in the `Process` monad, since we need to avoid blocking indefinitely if the server process dies before replying,and thus a monitor is required. This means having to wrap the code in `runProcess`, which in turn requires synchronising on an `MVar`. Needless to say even if you write your own code to capture the output of a process running elsewhere, you're immediately exposed to the issues of lock based concurrency in order to coordinate with Cloud Haskell code from the outside world. 
+
+Making channels a core API construct could alleviate this altogether, since we could bake the error signalling telemetry into the channel implementation, giving for example, a waiting `stm` transaction an option to yield an `Either a b` for any request-reply call style interaction. Indeed, perhaps the choice between signalling failure with an asynchronous exception versus a reply error code, versus turning a reply error code into a synchronous exception is a design decision best left to the consumer. Moreover this choice of policy application could be left to the user, based on the channel implementation chosen. 
+
+We ought to be removing the need for dealing with locks and synchronising threads, since that is an off quoted example of the benefit of using the actor model. 
+
+Furthermore, not all actor implementations want Erlang's semantics. Akka for example, has several notable differences: it properly differentiates between the guarantees that are available for local versus remote interactions, for one. Erlang is not the first langauge/platform to fall foul of the myths surrounding location transparency. Akka makes it clear that guarantees which hold due to the java memory model, are different to guarantees that hold based on some distributed coordination 
+mechanism. 
+
+Again, reimagining our user facing APIs around channels as the core concept, could help resolve this issue. 
+
+ 
 * Interweaving of the network layer and local node control plane
