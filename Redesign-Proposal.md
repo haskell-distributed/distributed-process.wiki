@@ -33,7 +33,9 @@ The key points of this proposal follow. I have separated them into the bits that
 * As per the above, it should be possible to choose a concurrency layer than is local and combine/compose this with remote layers, without losing functionality. Thus I should be able to choose to utilise actors and supervision, without having to take on the pain of remoting unless it's something I want to use
 * Re-design the baseline architecture for distribution around the same level of granularity as the network-transport layer on which distributed haskell relies - connections
 * Related: re-design Cloud Haskell around the notion of typed channels
-* Make typed channels an extensible and composable construct, such that we can conjoin them to form what today would be a `Process` holding multiple `ReceivePort` or `SendPort` handles
+* Make typed channels an extensible and composable construct, such that we can layer them to form what today would be a `Process` holding multiple `ReceivePort` or `SendPort` handles
+* Allow for composing typed channels into a pipeline, by connecting outputs to inputs
+* Have an API that supports taking this notion of pipes/conduits/whatever and applying concurrency to the connections between pipes in different ways
 * Make it possible to use typed channels without succumbing to the actor model, such that it's possible to pass a handle around and write to, or read from it, anywhere that you can run an stm transaction - technically that's possible today for reads, but with numerous caveats
 * Ensure this composability of typed channels allows for combining and modifying send/receive behaviour - it should be possible to make a channel that is size bound, or blocks senders when full, for example
 * differentiate between local and remote channels at the type level, deliberately sacrificing location transparency, but gaining many advantages for in-process communication, as well as opening up extensibility for local channels to gain new features
