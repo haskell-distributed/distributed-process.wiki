@@ -4,19 +4,19 @@ Raised for discussion Dec 2018, by Tim Watson
 
 There are several motivating factors behind redesigning Cloud Haskell, some of the technical and some commercial. This document will examine the reasons why I feel we should redesign, and outline my proposals.
 
-## Technical Drivers
+### Technical Drivers
 
-### Fluid GHC ecosystem surrounding distributed programming
+#### Fluid GHC ecosystem surrounding distributed programming
 
 The ongoing development of compiler + runtime capabilities for passing static values, as well as that of community maintained libraries handling serialisation (viz binary vs. cereal vs. cborg) makes for a rapidly moving landscape. Having the ability to plug in a serialisation layer would make it far easier to experiment with different options, and would give us a useful place to isolate general features such as caching deserialised values, logging failed deserialisation activities (e.g. calls to `unclosure` or `deRefStatic` that have failed), and so on.
 
 Currently the choice is made at the distributed-process level, where we are bound to rank1dynamic, distributed-static, and binary.
 
-### Performance
+#### Performance
 
 There are numerous areas where performance suffers considerably under the current implementation of Cloud Haskell. These include (but are probably not limited to)
 
-#### Networking
+##### Networking
 
 There are some very tricky technical issues in this space. See for example, [here](https://github.com/haskell-distributed/distributed-process/issues/204), [here](https://github.com/haskell-distributed/distributed-process/pull/199), [here](https://github.com/haskell-distributed/distributed-process/issues/204), [here](https://github.com/haskell-distributed/distributed-process/issues/206), and [here](https://github.com/haskell-distributed/distributed-process/issues/197).
 
@@ -24,9 +24,9 @@ There are some very tricky technical issues in this space. See for example, [her
 * Blocking behaviour in the transport layer can bring the whole system to a halt (!)
 * Heartbeats would consistently make the CH layer simpler to reason about in the remote case, but it's difficult to know at which layer to introduce these
 
-#### Bottlenecks in the local node control plane
+##### Bottlenecks in the local node control plane
 
-### Awkwardness of adopting Erlang's type insensitive approach to messages in Haskell
+#### Awkwardness of adopting Erlang's type insensitive approach to messages in Haskell
 
 Cloud Haskell code looks, well, odd, from a Haskell programmer's perspective. The insensitivity to types which is at the core of Erlang's `receive` and pattern matching approach, makes Cloud Haskell program's feel oddly out of place with other libraries. In particular, it is awkward (at best) to write Cloud Haskell code that composes well.
 
@@ -65,7 +65,34 @@ genFSM sp = initState Off ()
           )
 ```
 
-### Complexity and difficulty in consistent and reliable testing
+It is still very awkward to write together processes in this fashion however. What happens when we want to build a conduit style streaming program, or build an API that is more akin to Edward Kmett's [machines](https://github.com/ekmett/machines)?
+
+I am *not* proposing that we drop the ability to send arbitrary data to other processes, simply that this ought not to be an underlying principle for Cloud Haskell.
+
+##### Towards a better Haskell in the Cloud...?
+
+It seems to me that a far more Haskell-ish approach would be to favour typed channels as the default mechanism for communicating with other Haskell threads. This is consistent with the concurrency and stm packages, and simply adds a `remote-` capability to these APIs that we're already familiar with. I will discuss this design principle in more depth in my proposal, but the key points are
+
+* We should be well typed by default, making typed channels the default communication primitive
+* Typed channels should be extensible, for example it should be possible to write a two-way/request-reply channel
+* Typed channels should have their own semantics which are verifiable and enforced through strict invariants
+* Typed channels should have behaviour which in the local case, is not less deterministic than using STM
+* Typed channels should have an API which is amenable to composition, both for reading and writing
+* Typed channels should allow you to re-implement their read/write strategies yourself if you want
+* A lot of optimisations become possible when typed channels are the default (caching, GC of unused channels, allowing the network stack to apply back-pressure to a single sender, size bounding, etc)
+
+How this would affect Cloud Haskell is quite fundamental:
+
+* The Actor Model would be a layer on top of this capability
+* A baseline implementation of the actor model might look nothing like Erlang
+* Building Erlang In Haskell (aka the current distributed-process) should be an exercise in layering on top of the baseline, extending the behaviour of typed channels to allow for `type Mailbox = TypeChannel Message`, and to allow for attaching `CQueue` as an implementation behaviour of the `Mailbox` abstraction.
+* Building something that looked more like Akka would be plausible, layered on top of the baseline
+
+All of this would also require making the local node control plane pluggable and potentially extensible. I see that as highly desirable, which we will discuss in more detail later on.
+
+I would envisage distributed-process evolving into the API for Erlang-in-Haskell, with other APIs layered beneath (so a baseline actor model, which provides the core node behaviour built on network-transport, and extensibility to inject behaviour into the node control plane, and configure its concurrency, etc), and alongside it (such as an optional epmd-backend that actually implements Erlang's distribution approach using heartbeats and node-name <=> ip-port mapping). You could write the epmd-backend today, but there are reasons why I'm reluctant to delve into that given the current state of affairs...
+
+#### Complexity and difficulty in consistent and reliable testing
 
 * Proper Integration testing requires nodes running in separate OS processes
 * Difficult to use a proper model based testing approach
@@ -79,9 +106,56 @@ Making the control flow plane pluggable would allow us to easily inject a determ
 
 This leads us nicely on to...
 
-### The desire for different concurrency semantics
+#### The desire for different concurrency semantics, and difficulty utilising where architectures also employ different approaches to concurrency & distribution
 
+As we've discussed already, the actor model is just one approach to concurrency and distribution, and Erlang's approach to that is just one option. There are others such as [Distributed Parallel Haskell (HdpH)](https://github.com/PatrickMaier/HdpH), [monad-par](https://github.com/simonmar/monad-par), [meta-par](http://hackage.haskell.org/package/meta-par), [haxl](https://github.com/facebook/Haxl), and so on.
 
+Many people sit their Cloud Haskell code alongside code running in warp/wai/etc, and the options for communicating between processes and non-actor code are somewhat lacking. Making typed channels a cornerstone would alleviate this somewhat, insomuch as we might allow for an API which hides the spawning of processes and gives back a communication port/handle that is usable in IO land. This is far from impossible in the current Cloud Haskell - see the example below, which uses `callSTM` and `handleCallExternal` from [distributed-process-client-server](https://github.com/haskell-distributed/distributed-process-client-server) - but I think we can go much much further and do much better than this, taking inspiration from {monad, met}-par and Haxl while we're at it...
 
-* Difficulty utilising where architectures also employ different approaches to concurrency & distribution
+```haskell
+data StmServer = StmServer { serverPid  :: ProcessId
+                           , writerChan :: TQueue String
+                           , readerChan :: TQueue String
+                           }
+
+instance Resolvable StmServer where
+  resolve = return . Just . serverPid
+
+instance Killable StmServer where
+  killProc StmServer{..} = kill serverPid
+  exitProc StmServer{..} = exit serverPid
+
+echoStm :: StmServer -> String -> Process (Either ExitReason String)
+echoStm StmServer{..} = callSTM serverPid
+                                (writeTQueue writerChan)
+                                (readTQueue  readerChan)
+
+launchEchoServer :: Process StmServer
+launchEchoServer = do
+  (inQ, replyQ) <- liftIO $ do
+    cIn <- newTQueueIO
+    cOut <- newTQueueIO
+    return (cIn, cOut)
+
+  let procDef = statelessProcess {
+                  apiHandlers = [
+                    handleCallExternal
+                      (readTQueue inQ)
+                      (writeTQueue replyQ)
+                      (\st (msg :: String) -> reply msg st)
+                  ]
+                }
+
+  pid <- spawnLocal $ serve () (statelessInit Infinity) procDef
+  return $ StmServer pid inQ replyQ
+
+testExternalCall :: TestResult Bool -> Process ()
+testExternalCall result = do
+  let txt = "hello stm-call foo"
+  srv <- launchEchoServer
+  echoStm srv txt >>= stash result . (== Right txt)
+  killProc srv "done"
+```
+
+* 
 * Interweaving of the network layer and local node control plane
