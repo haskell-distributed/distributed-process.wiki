@@ -166,7 +166,10 @@ We ought to be removing the need for dealing with locks and synchronising thread
 Furthermore, not all actor implementations want Erlang's semantics. Akka for example, has several notable differences: it properly differentiates between the guarantees that are available for local versus remote interactions, for one. Erlang is not the first langauge/platform to fall foul of the myths surrounding location transparency. Akka makes it clear that guarantees which hold due to the java memory model, are different to guarantees that hold based on some distributed coordination 
 mechanism. 
 
-Again, reimagining our user facing APIs around channels as the core concept, could help resolve this issue. 
+Again, reimagining our user facing APIs around channels as the core concept, could help resolve this issue. Channel semantics could be allowed to vary, and channels that only work for local communications defined, which would not only offer different semantics but would also be free from the restriction on only passing `Serialisable` data. 
 
- 
-* Interweaving of the network layer and local node control plane
+None of this need change either the semantics of the current distributed-process implementation, nor its API. 
+
+#### Interweaving of the network layer and local node control plane
+
+Currently, the concurrency of the local node is tightly bound to the node controller, and to the concurrency of the network-transport layer being used. I would like to decouple this from the core of cloud haskell. 
