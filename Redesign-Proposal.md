@@ -1,5 +1,43 @@
 Raised for discussion Dec 2018, by Tim Watson
 
+## Proposal - tl;dr
+
+The essence of this proposal is that I think we should re-architect Cloud Haskell to be less beholden to implementing Erlang for GHC, and make it more of a platform for building a wide range of concurrent, distributed applications, using various different styles and architectural approaches.
+
+I have carefully considered the fact that, whilst some industrial users have moved away from Cloud Haskell (viz Tweag, Well Typed, and others), we still have commercial users of Cloud Haskell with production code at stake - I'm waving at you right now, [adjoint.io](https://www.adjoint.io/). I am hopeful that any re-engineering will only make things better for existing users, and attract more users and contributors in the future.
+
+### Key Facts
+
+The key points of this proposal follow. I have separated them into the bits that should concern current users, and the bits that (hopefully!) will excite future prospective users.
+
+#### Maintain the status quo for distributed-process, distributed-process-client-server, distributed-process-supervisor
+
+* The current 0.x.y epoch will be maintained, and continue to receive bug fixes and minor improvements as necessary
+* The current 0.x.y epoch should not hit End Of Service Life until we have reached a beta-quality implementation of whatever replaces it
+* Improvements discovered whilst engineering any replacement, will be back ported to the current 0.x.y epoch 
+
+#### Even if we start from the ground up, keep what works
+
+* The network-transport abstraction is a good fit, and should be kept as the primary interface between distributed-haskell and whatever underlying communications fabric users want to employ
+* The current implementation ties applications into a specific serialisation layer, which is less than ideal - try to make the choice of serialisation framework pluggable by defining an API for this
+* I would like to look at cborg, for example, which might subsume the direct use of binary
+* This might necessitate changes to the static/closure supporting libraries
+* Speaking of which, the current [distributed-static](https://github.com/haskell-distributed/distributed-static) library works well, but we could collapse [distributed-closure](https://github.com/tweag/distributed-closure) into it
+
+#### Break up the dependencies between layers
+
+* Apply a rather vigorous separation of concerns, and allow for plug-ability of each layer
+* You should be able to implement your own node behaviour, for example, so that use of The Actor Model is a choice you make when building your node - hopefully different behaviours will emerge as people contribute; I can certainly think of several options that differ from the current approach
+* It should be possible 
+* Re-design the baseline architecture around the same design ethos as the network-transport layer on which distributed haskell relies - connections
+* In practice, the above means: re-design around the notion of typed channels, which map to what we currently call 
+a `Process`
+* Make typed channels an extensible and composable construct, such that we can conjoin them to form what today would be a `Process` holding multiple `ReceivePort` or `SendPort` handles
+* Ensure this composability of typed channels allows for combining and modifying send/receive behaviour
+* Ensure that the lightweight connection underlying these channels (which maps to a process) can be monitored, and that the channels themselves can be monitored - this is one of the most complex issues the proposal will need to address 
+* Create a typed channel implementation that maps directly to the current `Process` mailbox, type bound to `Message` 
+* The above typed channel holds the current `CQueue` implementation mapped to it's _read_ implementation, allowing us to continue supporting _selective receive_ using pattern matching, so the current distributed-process of Erlang-in-Haskell can continue to exist as a thing
+
 ## Motivation
 
 There are several motivating factors behind redesigning Cloud Haskell, some of the technical and some commercial. This document will examine the reasons why I feel we should redesign, and outline my proposals.
