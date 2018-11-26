@@ -28,7 +28,8 @@ The key points of this proposal follow. I have separated them into the bits that
 
 * Apply a rather vigorous separation of concerns, and allow for plug-ability of each layer
 * You should be able to implement your own node behaviour, for example, so that use of The Actor Model is a choice you make when building your node - hopefully different behaviours will emerge as people contribute; I can certainly think of several options that differ from the current approach
-* It should be possible 
+* Users should have to rely on code they do not use - e.g. Supervisor forces uses to define their {re}start specifications using `Closure (Process ())`, even if their child processes are never hosted remotely. 
+* As per the above, it should be possible to choose a concurrency layer than is local and combine/compose this with remote behaviours, without losing functionality. Thus I should be able to choose to utilise actors and supervision, without having to take on the pain of exempting unless it's something I want to use
 * Re-design the baseline architecture around the same design ethos as the network-transport layer on which distributed haskell relies - connections
 * In practice, the above means: re-design around the notion of typed channels, which map to what we currently call 
 a `Process`
