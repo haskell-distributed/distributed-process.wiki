@@ -32,9 +32,12 @@ The key points of this proposal follow. I have separated them into the bits that
 * Users should not have to rely on code they do not use - e.g. Supervisor forces users to define their {re}start specifications using `Closure (Process ())`, even if their child processes are never hosted remotely. 
 * As per the above, it should be possible to choose a concurrency layer that is local and combine/compose this with remote layers, without losing functionality. Thus I should be able to choose to utilise actors and supervision, without having to take on the pain of remoting unless it's something I want to use
 
+#### Be more Open Closed, be more extensible
 
 * You should be able to implement your own node behaviour, for example, so that use of The Actor Model is a choice you make when building your node - hopefully different behaviours will emerge as people contribute; I can certainly think of several options that differ from the current approach
 * This (above) is analogous to Erlang letting you build your own distribution carrier - in fact, the separation here is that an Actor system can function (with its own semantics) locally, and a distribution protocol might be useful without using Actors, but Actors are probably a very useful tool for building a fault tolerant distribution management capability
+
+#### Make typed channels central
 
 * Re-design Cloud Haskell around the notion of typed channels are its core construct
 * Make typed channels an extensible and composable construct, such that we can layer them to form what today would be a `Process` holding multiple `ReceivePort` or `SendPort` handles
@@ -47,6 +50,10 @@ The key points of this proposal follow. I have separated them into the bits that
 * Have an API that supports taking this notion of pipes/conduits/whatever and applying concurrency to the connections between pipes in different ways
 * Ensure this composability of typed channels allows for combining and modifying send/receive behaviour - it should be possible to make a channel that is size bound, or blocks senders when full, for example
 * Ensure that in the case of a remote channel, the lightweight connection underlying these channels (which maps to a process) can be monitored, and that the channels themselves can be monitored - this is one of the most complex issues the proposal will need to address
+
+#### Do the awesome things that {meta, monad}-par and Haxl do, in a distributed setting
+
+This kind of covers itself...
 
 ## Motivation
 
