@@ -33,15 +33,11 @@ The key points of this proposal follow. I have separated them into the bits that
 * I would like to be able to choose whether or not I need the distribution mechanism - an actor implementation (or concurrent streams, or whatever) may be useful without remote nodes being involved
 * Users should not have to rely on code they do not use - e.g. Supervisor forces users to define their {re}start specifications using `Closure (Process ())`, even if their child processes are never hosted remotely. 
 * As per the above, it should be possible to choose a concurrency layer that is local and combine/compose this with remote layers, without losing functionality. Thus I should be able to choose to utilise actors and supervision, without having to take on the pain of remoting unless it's something I want to use
-
-#### Be more Open Closed, be more extensible
-
 * You should be able to implement your own node behaviour, for example, so that use of The Actor Model is a choice you make when building your node - hopefully different behaviours will emerge as people contribute; I can certainly think of several options that differ from the current approach
-* This (above) is analogous to Erlang letting you build your own distribution carrier - in fact, the separation here is that an Actor system can function (with its own semantics) locally, and a distribution protocol might be useful without using Actors, but Actors are probably a very useful tool for building a fault tolerant distribution management capability
 
 #### Make typed channels central
 
-* Re-design Cloud Haskell around the notion of typed channels are its core construct
+* Re-design Cloud Haskell around the notion of typed channels as its core construct
 * Make typed channels an extensible and composable construct, such that we can layer them to form what today would be a `Process` holding multiple `ReceivePort` or `SendPort` handles
 * Make it possible to use typed channels without succumbing to the actor model, such that it's possible to pass a handle around and write to, or read from it, anywhere that you can run an stm transaction - technically that's possible today for reads, but with numerous caveats
 * Differentiate between local and remote channels at the type level, deliberately sacrificing location transparency, but gaining many advantages for in-process communication, as well as opening up extensibility for local channels to gain new features
