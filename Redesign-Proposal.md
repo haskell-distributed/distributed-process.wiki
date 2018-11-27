@@ -6,7 +6,7 @@ The essence of this proposal is that I think we should re-architect Cloud Haskel
 
 I have carefully considered the fact that, whilst some industrial users have moved away from Cloud Haskell (viz Tweag, Well Typed, and others), we still have commercial users of Cloud Haskell with production code at stake - I'm waving at you right now, [adjoint.io](https://www.adjoint.io/). I am hopeful that any re-engineering will only make things better for existing users, and attract more users and contributors in the future.
 
-### Key Facts
+### Key Ideas
 
 The key points of this proposal follow. I have separated them into the bits that should concern current users, and the bits that (hopefully!) will excite future prospective users.
 
@@ -16,7 +16,7 @@ The key points of this proposal follow. I have separated them into the bits that
 * The current 0.x.y epoch should not hit End Of Service Life until we have reached a beta-quality implementation of whatever replaces it
 * Improvements discovered whilst engineering any replacement, will be back ported to the current 0.x.y epoch where possible
 
-#### Even if we start from the ground up, keep what works
+#### Keep what works
 
 * The network-transport abstraction is a good fit for inter-node communication, and should be kept as the primary interface between distributed-haskell and whatever underlying communications fabric users want to employ
 * The current implementation ties applications into a specific serialisation layer, which is less than ideal - try to make the choice of serialisation framework pluggable by defining an API for this
@@ -27,29 +27,43 @@ The key points of this proposal follow. I have separated them into the bits that
 #### Break up the dependencies between layers
 
 * Apply a rather vigorous separation of concerns, and allow for plug-ability of each layer
-* You should be able to implement your own node behaviour, for example, so that use of The Actor Model is a choice you make when building your node - hopefully different behaviours will emerge as people contribute; I can certainly think of several options that differ from the current approach
-* It 
+* I would like to independently be able to choose whether or not Actors fit my problem space, or whether I'd rather use some other concurrency model (reactive streams, for example)
+* I would like to be able to choose whether or not I need the distribution mechanism - an actor implementation (or concurrent streams, or whatever) may be useful without remote nodes being involved
 * Users should not have to rely on code they do not use - e.g. Supervisor forces users to define their {re}start specifications using `Closure (Process ())`, even if their child processes are never hosted remotely. 
-* As per the above, it should be possible to choose a concurrency layer than is local and combine/compose this with remote layers, without losing functionality. Thus I should be able to choose to utilise actors and supervision, without having to take on the pain of remoting unless it's something I want to use
-* Re-design the baseline architecture for distribution around the same level of granularity as the network-transport layer on which distributed haskell relies - connections
-* Related: re-design Cloud Haskell around the notion of typed channels
+* As per the above, it should be possible to choose a concurrency layer that is local and combine/compose this with remote layers, without losing functionality. Thus I should be able to choose to utilise actors and supervision, without having to take on the pain of remoting unless it's something I want to use
+
+
+* You should be able to implement your own node behaviour, for example, so that use of The Actor Model is a choice you make when building your node - hopefully different behaviours will emerge as people contribute; I can certainly think of several options that differ from the current approach
+* This (above) is analogous to Erlang letting you build your own distribution carrier - in fact, the separation here is that an Actor system can function (with its own semantics) locally, and a distribution protocol might be useful without using Actors, but Actors are probably a very useful tool for building a fault tolerant distribution management capability
+
+* Re-design Cloud Haskell around the notion of typed channels are its core construct
 * Make typed channels an extensible and composable construct, such that we can layer them to form what today would be a `Process` holding multiple `ReceivePort` or `SendPort` handles
-* Allow for composing typed channels into a pipeline, by connecting outputs to inputs
-* Have an API that supports taking this notion of pipes/conduits/whatever and applying concurrency to the connections between pipes in different ways
 * Make it possible to use typed channels without succumbing to the actor model, such that it's possible to pass a handle around and write to, or read from it, anywhere that you can run an stm transaction - technically that's possible today for reads, but with numerous caveats
-* Ensure this composability of typed channels allows for combining and modifying send/receive behaviour - it should be possible to make a channel that is size bound, or blocks senders when full, for example
-* differentiate between local and remote channels at the type level, deliberately sacrificing location transparency, but gaining many advantages for in-process communication, as well as opening up extensibility for local channels to gain new features
-* Ensure that in the case of a remote channel, the lightweight connection underlying these channels (which maps to a process) can be monitored, and that the channels themselves can be monitored - this is one of the most complex issues the proposal will need to address
+* Differentiate between local and remote channels at the type level, deliberately sacrificing location transparency, but gaining many advantages for in-process communication, as well as opening up extensibility for local channels to gain new features
 * Allow channel implementations to choose their own method of error reporting, whether `Either a b` or synchronous exceptions, or asynchronous exceptions (in the case of channels bound to a thread, which we will need to maintain the erlang style actor implementation) - note that being bound to a thread/Process is an option for this channel type, rather than a constraint, and currently a hidden invariant! 
 * Create a typed channel implementation that maps directly to the current `Process` mailbox, type bound to `Message`, and life cycle bound to the creating thread 
 * The above typed channel holds the current `CQueue` implementation mapped to it's _read_ implementation, allowing us to continue supporting _selective receive_ using pattern matching, so the current distributed-process implementation of Erlang-in-Haskell can continue to exist as a thing, and maintain its current API
-* Improve the concurrency of the current node controller implementation if it is to be maintained for the erlang style of Cloud Haskell 
-
-On this last point, it is only a requirement that we use a single thread to read from the network, and there's no 
+* Allow for composing typed channels into a pipeline, by connecting outputs to inputs
+* Have an API that supports taking this notion of pipes/conduits/whatever and applying concurrency to the connections between pipes in different ways
+* Ensure this composability of typed channels allows for combining and modifying send/receive behaviour - it should be possible to make a channel that is size bound, or blocks senders when full, for example
+* Ensure that in the case of a remote channel, the lightweight connection underlying these channels (which maps to a process) can be monitored, and that the channels themselves can be monitored - this is one of the most complex issues the proposal will need to address
 
 ## Motivation
 
-There are several motivating factors behind redesigning Cloud Haskell, some of the technical and some commercial. This document will examine the reasons why I feel we should redesign, and outline my proposals.
+There are several motivating factors behind redesigning Cloud Haskell, some of the technical and some social/commercial. This document will examine the reasons why I feel we should consider redesign, and outline my proposals.
+
+### Social Drivers
+
+The world has moved on since the project first gained popularity, and the user base remains quite small. I think there are a number of reasons for this...
+
+* The whole premise of CH is a bit mixed up - Erlang in Haskell. Or Distributed Haskell. Which is it?
+* The Erlang-in-Haskell thing has made the APIs very un-Haskell-ish. Having the ability to do selective receive is very cool mind you! I personally think that the Erlang style APIs should be optional, whilst the core should be built to feel more familiarly Haskell-ish. I think we've almost got to relatively _normal_ looking code with distributed-process-fsm, but it's still a way off for combining processes. The same thing applies to supervision trees - you /really/ want a DSL for that.
+* Lots of things from Erlang are legacies we could do without - for example, the process registry - or could've been provided as a pluggable API so you can choose your poison (e.g. Akka makes *all* actors addressable via a URI and arranges child processes as sub-resources instead of using a flat namespace, and also makes supervision a built-in behaviour of all actors whilst allowing you to customise the inherited supervising behaviour for spawned children) 
+* The actor model requires learning a new way of thinking about and dealing with concurrency, which is overhead unless you are really sold on the idea - despite this, Akka enjoys as much success as Erlang amount JVM aficionados, perhaps even more
+* The actor model is not a perfect fit for every problem, yet Cloud Haskell forces your square peg into the round hole anyway (yet distribution *is* useful without the actor model - see HdpH, for example)
+* The Cloud Haskell implementation of the actor model forces you to deal with the remote case even when writing intra-node local code, which is awkward, performs poorly (compared to hand crafted code to do the same job to pass data to another thread via a FIFO queue using STM, for example), and 
+* There are numerous constraints in place to facilitate sending functions around the network, which is in fact something of an edge case
+* Creating closures from remote-able functions that take arguments and registering them in the the remote-tables is still pretty ugly without template haskell (could solve with static pointers, but they bring a different set of technical overheads)
 
 ### Technical Drivers
 
@@ -74,9 +88,9 @@ There are some very tricky technical issues in this space. See for example, [her
 
 This last point is perhaps a bit contentious. It may be desirable for some classes of application to apply tcp back-pressure, for example if we want to build an API for reactive streams (which I _very much want to write_, and which Haskell would be superbly suited for in so many ways). This is [relatively easy to handle using Akka Streams](https://xebia.com/blog/exploring-akka-streams-tcp-back-pressure/), and the [concurrent performance benchmarks](https://github.com/composewell/streaming-benchmarks) of libraries like [streamly](http://hackage.haskell.org/package/streamly) tell me that Haskell should be super efficient here - not to mention the fantastic throughput the folks at Facebook have got out of GHC to do post/wall spam filtering - but the architecture of Cloud Haskell nodes precludes being able to adjust the way that a system behaves in order to allow for use cases such as these.
 
-Another awkwardness of the way Cloud Haskell's networking implementation is directly tied to the node controller, is that we cannot map sending and receiving to a different concurrency model easily. Clearly having a single forkIO thread handle the incoming events makes sense, but does sending really have to be serialised through a single thread? Since network-transport says nothing about this at the API level, and network-transport-tcp says of its invariants ["INV-SEND: Whenever we send data the remote endpoint must be locked (to avoid interleaving bits of payload)"](https://github.com/haskell-distributed/network-transport-tcp/blob/master/src/Network/Transport/TCP.hs#L387), it's hard to know whether this is a safe thing to do or not, but from a concurrency perspective I would've thought it was vastly better for the sending threads to block - and in fact, the I/O Manager does asynchronous socket I/O under the covers using epoll/kqueue/etc does it not, so this ought to free up other threads to potentially do something useful - rather than serialising all writes through a single NC thread *which is also responsible for handing reads once they've been decoded from the network*...
+Another awkwardness of the way Cloud Haskell's networking implementation is directly tied into the node controller, is that we cannot use much by way of Cloud Haskell's features to manage the distribution protocol. For example, consider [this discussion]() on asynchronous APIs in network-transport-tcp. Some discussion of Erlang's management of inter-node connections makes it clear that it keeps a supervision tree of processes around to manage connections, and therein lies a major difference between the architecture of a Cloud Haskell node, and that of an Erlang one. In Cloud Haskell, the networking and distribution are a core component of the node and its control plane, whilst in Erlang, the actor system is the core component, and the distribution mechanism is build on top of that, and leverages it (e.g. a process managing each inter-node connection, supervision, etc). This goes back to my thought that we might want an actor system without distribution - we equally might want distribution with actors, but actors might well be a great way to implement that distribution protocol.
 
-Having spent quite some time looking at the networking layers from [cardano-sl](https://github.com/input-output-hk/cardano-sl), I think we can utilise network-transport more efficiently and effectively than this, whilst keeping our use at the abstract API level, so that you can still plug in CCI or 0MQ or whatever.
+Also, having spent quite some time looking at the networking layers from [cardano-sl](https://github.com/input-output-hk/cardano-sl), I think we can optimise our use of network-transport more efficiently, but more on this later.
 
 ##### Bottlenecks and disasters in the local node control plane
 
@@ -84,15 +98,15 @@ The node controller can block on network writes, in places like [this](https://g
 
 Another major issue is that the NC [unnecessarily deals with message decoding](https://github.com/haskell-distributed/distributed-process/blob/master/src/Control/Distributed/Process/Node.hs#L1058), calling `unsafeCoerce` which might fail quite spectacularly in one instance (for local sends). Elsewhere it [decodes/deserialises data](https://github.com/haskell-distributed/distributed-process/blob/6ddda4fd72642b8283eb70f7b51b2bb496c5ec27/src/Control/Distributed/Process/Internal/Types.hs#L518) - which could take a long time in the case of a large message, and exposes a critical infrastructure thread to potential failure, and elsewhere does something similar by [decoding a message bound to a typed channel](https://github.com/haskell-distributed/distributed-process/blob/master/src/Control/Distributed/Process/Node.hs#L556).
 
-The point about all this, is that we might want to move decoding out of the node controller's path of execution. The semantic arguments about whether we should accept a message that purports to be of type `a` based on its fingerprint and isn't are certainly interesting. An attacker could easily craft such a payload. We might want to black list that connection, or even the endpoint at that point, but it would be nice to do so without our entire node coming down. Moreover, that failure would currently crash the node's internal control plan, or the network listener, but not the processes that are spawned by it, leaving _actors_ running with no idea that they're not only disconnected from the outside world, but that their own execution environment has silently broken.
+The point about all this, is that we might want to move decoding out of the node controller's path of execution. The semantic arguments about whether we should accept a message that purports to be of type `a` based on its fingerprint and isn't, are certainly interesting. An attacker could easily craft such a payload. We might want to black list that connection, or even the endpoint at that point, but it would be nice to do so without our entire node coming down. Moreover, that failure would currently crash the node's internal control plan, or the network listener, but not the processes that are spawned by it, leaving _actors_ running with no idea that they're not only disconnected from the outside world, but that their own execution environment has silently broken.
 
-Other issues would be easier to solve if this conflating of responsibilities wasn't the case in the node controller. It would be easier to manage caching small byte strings, keeping a cache of de-serialized messages, handling decoding errors, and    
+Other issues would be easier to solve if this conflating of responsibilities wasn't the case in the node controller. It would be easier to manage caching small byte strings, keeping a cache of de-serialized messages, handling decoding errors, and so on.
 
 #### Awkwardness of adopting Erlang's type insensitive approach to messages in Haskell
 
 Cloud Haskell code looks, well, odd, from a Haskell programmer's perspective. The insensitivity to types which is at the core of Erlang's `receive` and pattern matching approach, makes Cloud Haskell program's feel oddly out of place with other libraries. In particular, it is awkward (at best) to write Cloud Haskell code that composes well.
 
-Once the handling of types, rules for invalid message types, mailbox handling semantics, and other aspects of writing a _Plain Old Process_ were packaged up by layering [distributed-process-client-server]() on top of distributed-process, it was relatively easy to write a more Haskell-ish API for building actors, in [distributed-process-fsm](https://hackage.haskell.org/package/distributed-process-fsm-0.0.1/docs/Control-Distributed-Process-FSM.html). This does allow for the actor definition to look quite reasonable:
+Once the handling of types, rules for invalid message types, mailbox handling semantics, and other aspects of writing a _Plain Old Process_ were packaged up by layering [distributed-process-client-server](https://github.com/haskell-distributed/distributed-process-client-server) on top of distributed-process, it was relatively easy to write a more Haskell-ish API for building actors, in [distributed-process-fsm](https://hackage.haskell.org/package/distributed-process-fsm-0.0.1/docs/Control-Distributed-Process-FSM.html). This does allow for the actor definition to look quite reasonable:
 
 ```haskell
 switchFsm :: Step State StateData
@@ -127,7 +141,7 @@ genFSM sp = initState Off ()
           )
 ```
 
-It is still very awkward to write together processes in this fashion however. What happens when we want to build a conduit style streaming program, or build an API that is more akin to Edward Kmett's [machines](https://github.com/ekmett/machines)?
+It is still very awkward to wire together processes in this fashion however. What happens when we want to build a conduit style streaming program, or build an API that is more akin to Edward Kmett's [machines](https://github.com/ekmett/machines)?
 
 I am *not* proposing that we drop the ability to send arbitrary data to other processes, simply that this ought not to be an underlying principle for Cloud Haskell.
 
@@ -219,19 +233,12 @@ testExternalCall result = do
   killProc srv "done"
 ```
 
-This still requires us to be in the `Process` monad, since we need to avoid blocking indefinitely if the server process dies before replying,and thus a monitor is required. This means having to wrap the code in `runProcess`, which in turn requires synchronising on an `MVar`. Needless to say even if you write your own code to capture the output of a process running elsewhere, you're immediately exposed to the issues of lock based concurrency in order to coordinate with Cloud Haskell code from the outside world. 
+This still requires us to be in the `Process` monad, since we need to avoid blocking indefinitely if the server process dies before replying, and thus a monitor is required. This means having to wrap the code in `runProcess`, which in turn requires synchronising on an `MVar`. Needless to say even if you write your own code to capture the output of a process running elsewhere, you're immediately exposed to the issues of lock based concurrency in order to coordinate with Cloud Haskell code from the outside world.
 
-Making channels a core API construct could alleviate this altogether, since we could bake the error signalling telemetry into the channel implementation, giving for example, a waiting `stm` transaction an option to yield an `Either a b` for any request-reply call style interaction. Indeed, perhaps the choice between signalling failure with an asynchronous exception versus a reply error code, versus turning a reply error code into a synchronous exception is a design decision best left to the consumer. Moreover this choice of policy application could be left to the user, based on the channel implementation chosen. 
+Making channels a core API construct could alleviate this altogether, since we could bake the error signalling telemetry into the channel implementation, giving for example, a waiting `stm` transaction an option to yield an `Either a b` for any request-reply call style interaction. Indeed, perhaps the choice between signalling failure with an asynchronous exception versus a reply error code, versus turning a reply error code into a synchronous exception is a design decision best left to the consumer. Moreover this choice of policy application could be still left to the user, but instead based on the channel implementation chosen.
 
-We ought to be removing the need for dealing with locks and synchronising threads, since that is an off quoted example of the benefit of using the actor model. 
+We ought to be removing the need for dealing with locks and synchronising threads, since that is an oft quoted example of the benefit of using the actor model. Furthermore, the better we shield users from those issues and fortify and bug fix our library code, the more valuable it will be to users.
 
-Furthermore, not all actor implementations want Erlang's semantics. Akka for example, has several notable differences: it properly differentiates between the guarantees that are available for local versus remote interactions, for one. Erlang is not the first langauge/platform to fall foul of the myths surrounding location transparency. Akka makes it clear that guarantees which hold due to the java memory model, are different to guarantees that hold based on some distributed coordination 
-mechanism. 
-
-Again, reimagining our user facing APIs around channels as the core concept, could help resolve this issue. Channel semantics could be allowed to vary, and channels that only work for local communications defined, which would not only offer different semantics but would also be free from the restriction on only passing `Serialisable` data. 
+Furthermore, not all actor implementations want Erlang's semantics. Akka for example, has several notable differences: it properly differentiates between the guarantees that are available for local versus remote interactions, for one. Erlang is not the first langauge/platform to fall foul of the myths surrounding location transparency. Akka makes it clear that guarantees which hold due to the java memory model, are different to guarantees that hold based on some distributed coordination mechanism. Again, reimagining our user facing APIs around channels as the core concept, could help resolve this issue. Channel semantics could be allowed to vary, and channels that only work for local communications defined, which would not only offer different semantics but would also be free from the restriction on only passing `Serialisable` data. 
 
 None of this need change either the semantics of the current distributed-process implementation, nor its API. 
-
-#### Interweaving of the network layer and local node control plane
-
-Currently, the concurrency of the local node is tightly bound to the node controller, and to the concurrency of the network-transport layer being used. I would like to decouple this from the core of cloud haskell. 
