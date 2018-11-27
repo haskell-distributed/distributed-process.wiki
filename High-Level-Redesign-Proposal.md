@@ -4,6 +4,8 @@ Raised for discussion Dec 2018, by Tim Watson
 
 The essence of this proposal is that I think we should re-architect Cloud Haskell to be less beholden to implementing Erlang for GHC, and make it more of a platform for building a wide range of concurrent, distributed applications, using various different styles and architectural approaches.
 
+At the core, the technical side of this proposal is that we should create a core for fault tolerant, concurrent, distributed programming, which doesn't force you into the actor model - based on managed/supervised, typed channels, and a configurable scheduler strategy - and then provide an actor implementation on top of that.
+
 I have carefully considered the fact that, whilst some industrial users have moved away from Cloud Haskell (viz Tweag, Well Typed, and others), we still have commercial users of Cloud Haskell with production code at stake - I'm waving at you right now, [adjoint.io](https://www.adjoint.io/). I am hopeful that any re-engineering will only make things better for existing users, and attract more users and contributors in the future.
 
 ### Key Ideas
