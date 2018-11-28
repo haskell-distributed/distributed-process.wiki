@@ -120,7 +120,23 @@ There are other channel based concepts to consider too, such as integration patt
 
 ### Discussion
 
-- Exercise: Sketch out what channels might look like as independent from actors.
+- Exercise: Sketch out what channels might look like as independent from actors
+
+```haskell
+-- let's assume we have a fan-out exchange, and want to disperse data using it
+
+fanOut :: [(Int -> Int)] -> Process ()
+fanOut xfms = do
+foo xfms = do
+  us <- getSelfPid
+  ex <- broadcastExchange
+  pids <- forM_ xfms $ \f -> spawnLocal $ do self <- getSelfPid
+                                             expect >>= \i -> send us (self, f i)
+  replicateM_ 10 (post ex)
+```
+
+This model doesn't compose well and feel very appealing. The middle-man needs setting up explicitly before adding the end of the chain, and then starting the producers? Yuk...
+
 - Exercise: Sketch out different approaches for monitoring channels
 - Exercise: Since we *do* want distribution, what separates channels with remote endpoints from local ones?
 - Exercise: What would it mean to compose local and remote channels?
