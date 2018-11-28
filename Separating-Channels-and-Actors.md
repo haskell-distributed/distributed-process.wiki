@@ -94,6 +94,10 @@ someCodeThatWantsToGetTheReply ClientHandle{..} = do
   return reply
 ```
 
+This brings us to
+
+2. The actor model and a leaky abstraction
+
 What happens if the process you thought was registered at that name has died? What happens if it wasn't registered? If we were just passing data around using STM, at least the runtime system would have a chance to detect the deadlock, but here it's kept invisible from us, and as far as the RTS is concerned there may be no deadlock, if other threads are look at the CQueue for the listener (for example), and so on.
 
 Perhaps more to the point - since this discussion is not around correctness in and of itself - this places *a lot* of the burden for dealing with concurrency, cross-thread synchronised access to data, and all the things that go with that (e.g. exception safety, which I've blithely ignored in these examples) back on the client.
@@ -102,4 +106,23 @@ Cloud Haskell makes it possible to avoid these kinds of deadlocks by providing m
 
 I believe this is a major blocker for many people using Cloud Haskell in their projects, since in the example where we have a web server that wishes to communicate with the actor system, it is very difficult to get that right, and especially problematic when there are different thread management (and possibly exception management) policies applied by the web application framework on which the bulk of the application code is presumably being written.
 
-Erlang solves this problem by rote - virtually everything is a process, even port drivers running code using the FFI have to emulate the behaviour of an actor in the system (though NIFs are an exception to this, sort of). It is neither pragmatic, nor desirable for Cloud Haskell to take this approach. 
+Erlang solves this problem by rote - virtually everything is a process, even port drivers running code using the FFI have to emulate the behaviour of an actor in the system (though NIFs are an exception to this, sort of). It is neither pragmatic, nor desirable for Cloud Haskell to take this approach.
+
+3. Recognising that the actors model does not solve every problem
+
+There are plenty of reasons why code which is not structured using the actor model might want to send Haskell data types across the wire, or even Haskell closures (or static pointers) over the network. Not only do we need to recognise that any actor implementation needs to play nicely with the world outside of it's managed infrastructure black box, we must also allow for the desire for distribution to occur outside of the actor model at all.
+
+Many fantastic and complex applications use network-transport without incorporating distributed-process and it's Erlang based semantics. I suspect that higher level abstractions such as typed channels and monitoring would be useful in these contexts, without forcing the actor model as a requirement for having these things.
+
+4. Actors don't compose well
+
+I don't think this really needs much explanation. Typed channels should compose perfectly well. I suspect we can build a very strong and concrete API around this.
+
+There are other channel based concepts to consider too, such as integration patterns such as splitting, re-sequencing, aggregating, dead wire tapping, and so on.
+
+### Discussion
+
+Exercise: Sketch out what channels might look like as independent from actors.
+Exercise: Sketch out different approaches for monitoring channels
+Exercise: Since we *do* want distribution, what separates channels with remote endpoints from local ones?
+Exercise: What would it mean to compose local and remote channels?
