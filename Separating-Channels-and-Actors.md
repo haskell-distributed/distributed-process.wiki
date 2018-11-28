@@ -9,13 +9,22 @@ For the purposes of this document/page:
 
 * _Actor_ refers to the universal primitive of concurrent computation under the actor model
 * In [distributed-process](https://github.com/haskell-distributed/distributed-process) terms, _Actor_ refers to code running in the `Process` monad, which has been spawned on a local or remote node, using the primitives `spawn`, `spawnLocal`, `spawnChan`, and so on
-* In GHC-Haskell terms, an _Actor_ in [distributed-process](https://github.com/haskell-distributed/distributed-process) is a `forkIO` thread which is _managed by the local node infrastructure_, in terms of its lifetime, and connection(s) to other _Actors_ in the system (whether distributed or otherwise)
+* In GHC-Haskell terms, an _Actor_ in [distributed-process](https://github.com/haskell-distributed/distributed-process) is a `forkIO` thread which is _managed by the local node infrastructure_, in terms of its lifetime, and connection(s) to other _actors_ in the system (whether distributed or otherwise)
+* Node infrastructure refers to the relationship between the local node and running processes in Cloud Haskell, viz data that is shared, and communicated, between `forkIO` thread, all of which is managed by the local node.
 
 ### Motivation
 
-Actors communicate with the outside world (and each other) using asynchronous message passing, usually offering some kind of opaque handle for third parties to use when sending messages. Examples of this include the `ProcessId` type from [distributed-process](https://github.com/haskell-distributed/distributed-process), and the `SendPort a` type from the same library (which represents the _sending_ end of a typed channel).
+1. The need for _actors_ to communicate with _the outside world_
 
-Since this form of asynchronous message passing is not a language level primitive in Haskell, we need to consider how code running outside of the `Process` monad, and thus outside the context of a managed Cloud Haskell node, ought to interact with _actors_ running within the system. One option is to use the `runProcess` function, which is defined in the API for `Control.Distributed.Process.Node`, which essentially does the following:
+Here when we say _the outside world_, we mean _code that is not running in the `Process` monad, and which is not connected to the Cloud Haskell node infrastructure_. For example, one might define a set of _actors_ that run (either locally, or across a cluster of nodes) in Cloud Haskell, and provide a web based (i.e. HTTP) interface for managing (or otherwise interacting with) these _actors_. Equally, it seems likely (if not certain) that production code might need to interact with other services which are not implemented using the actor model (or even using Haskell, for that matter).
+
+In most implementations, _actors_ communicate with the outside world (and each other) using asynchronous message passing, usually offering some kind of opaque handle for third parties to use when sending messages. Examples of this include the `ProcessId` type from [distributed-process](https://github.com/haskell-distributed/distributed-process), and the `SendPort a` type from the same library (which represents the _sending_ end of a typed channel). Some implementations offer other means of addressing _actors_, for example:
+
+* The process registry in Erlang
+* The process registry in Cloud Haskell
+* Actor paths/URIs in Akka
+
+Unlike Erlang, asynchronous message passing is not a language level primitive in Haskell, so we need to consider how code running outside of the `Process` monad, and thus outside the context of a managed Cloud Haskell node, ought to interact with _actors_ running within the system. One option is to use the `runProcess` function, which is defined in the API for `Control.Distributed.Process.Node`, which essentially does the following:
 
 * create an empty `MVar`
 * spawn a new `Process` to run the supplied code (i.e. `forkIO` and execute the given actor)
@@ -24,5 +33,73 @@ Since this form of asynchronous message passing is not a language level primitiv
 
 I've elided the details or error handling, and particularly asynchronous exception handling, and inheriting the masking state of the calling thread, and so on...
 
-If we want to send a message to an _actor_ in the system from outside then, we must `forkIO` a new thread and use thread synchronising techniques (like `MVar`) to determine that the sending completed. Since sending is asynchronous and should never fail - more in this later - we may instead choose to `forkProcess` in the calling thread, since we're not waiting on a reply anyway. As long as we do not mind the following actions in the forkIO thread the spawned the new process racing with the code that sends that message, this approach is fine.
+If we want to send a message to an _actor_ in the system from outside then, we must `forkIO` a new thread and use thread synchronising techniques (like `MVar`) to determine that the sending completed. Since sending is asynchronous and should never fail - more in this later - we may instead choose to `forkProcess` in the calling thread, since we're not waiting on a reply anyway. As long as we do not mind the following actions in the forkIO thread the spawned the new process racing with the code that sends that message, this approach is fine. What if we wish to avoid having to `forkIO` for every `send` though? We can obviously define an _Actor_ as a dispatcher to handle this:
 
+```haskell
+-- imports and some type decls elided for brevity
+
+-- let's assume type InputData = () or some such ...
+type InputData = ()
+type ClientHandle = TQueue (String, InputData) -- usable outside `Process'
+
+dispatcher :: TQueue (String, InputData) -> Process ()
+dispatcher q = forever $ readQ q >>= uncurry nsend
+  where readQ = liftIO . atomically . readTQueue
+
+mkDispatcher :: LocalNode -> IO ClientHandle
+mkDispatcher node = do
+  q <- newTQueueIO
+  forkProcess node (dispatcher q)
+  return q
+
+someCodeThatNeedsToSend :: ClientHandle -> IO ()
+someCodeThatNeedsToSend hClient = do
+  -- this might be in IO, or in some other monad (a web framework, etc)
+  thing <- getFantasticThingThatActorsCanProcess
+  atomically $ writeTQueue hClient ("destination.actor.name", thing)
+```
+
+Except now we've lost a very useful property of using _actors_ in the first place... We have no idea if the _actor_ (viz, the `forkIO` thread we spawned using `forkProcess` earlier) is still running and consuming the `TQueue`. If we're expecting some side effect of sending the message to alter the state of the world at some point in time, this is obviously is not good. To make the issue more concrete, let's have the client handle provide an explicit reply channel (we'll ignore the fact this design ignores ordering when multiple clients write back...):
+
+```haskell
+type InputData = ()
+type OutputData = ()
+type SendQ = TQueue (String, InputData) -- usable outside `Process'
+type ReplyQ = TQueue (String, OutputData)
+data ClientHandle = ClientHandle { sendQ :: SendQ, replyQ :: ReplyQ }
+
+dispatcher :: TQueue (String, InputData) -> Process ()
+dispatcher q = forever $ readQ q >>= uncurry nsend
+  where readQ = liftIO . atomically . readTQueue
+
+listener :: TQueue (String, OutputData) -> Process ()
+listener q = forever $ expect >>= liftIO . atomically . writeTQueue q
+
+mkDispatcher :: LocalNode -> IO ClientHandle
+mkDispatcher node = do
+  sQ  <- newTQueueIO
+  rQ <- newTQueueIO
+  forkProcess node (dispatcher sQ)
+  return $ ClientHandle sQ rQ
+
+someCodeThatNeedsToSend :: ClientHandle -> IO ()
+someCodeThatNeedsToSend ClientHandle{..} = do
+  -- this might be in IO, or in some other monad (a web framework, etc)
+  thing <- getFantasticThingThatActorsCanProcess
+  atomically $ writeTQueue sendQ ("destination.actor.name", thing)
+
+someCodeThatWantsToGetTheReply :: ClientHandle -> IO OutputData
+someCodeThatWantsToGetTheReply ClientHandle{..} = do
+  (_, reply) <- atomically $ readTQueue replyQ
+  return reply
+```
+
+What happens if the process you thought was registered at that name has died? What happens if it wasn't registered? If we were just passing data around using STM, at least the runtime system would have a chance to detect the deadlock, but here it's kept invisible from us, and as far as the RTS is concerned there may be no deadlock, if other threads are look at the CQueue for the listener (for example), and so on.
+
+Perhaps more to the point - since this discussion is not around correctness in and of itself - this places *a lot* of the burden for dealing with concurrency, cross-thread synchronised access to data, and all the things that go with that (e.g. exception safety, which I've blithely ignored in these examples) back on the client.
+
+Cloud Haskell makes it possible to avoid these kinds of deadlocks by providing monitoring and supervision primitives, however they're not usable outside of the context of the Cloud Haskell actor system. Therefore it is awkward, if not impossible, to integrate Cloud Haskell code cleanly with code that runs outside of the process monad in a safe manner, unless the actor system is central to the design of the running application, and the code which runs outside of the process monad is a second class citizen to that which is managed by the CH node.
+
+I believe this is a major blocker for many people using Cloud Haskell in their projects, since in the example where we have a web server that wishes to communicate with the actor system, it is very difficult to get that right, and especially problematic when there are different thread management (and possibly exception management) policies applied by the web application framework on which the bulk of the application code is presumably being written.
+
+Erlang solves this problem by rote - virtually everything is a process, even port drivers running code using the FFI have to emulate the behaviour of an actor in the system (though NIFs are an exception to this, sort of). It is neither pragmatic, nor desirable for Cloud Haskell to take this approach. 
