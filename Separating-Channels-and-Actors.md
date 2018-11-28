@@ -120,7 +120,7 @@ There are other channel based concepts to consider too, such as integration patt
 
 ### Discussion
 
-Exercise: Sketch out what channels might look like as independent from actors.
-Exercise: Sketch out different approaches for monitoring channels
-Exercise: Since we *do* want distribution, what separates channels with remote endpoints from local ones?
-Exercise: What would it mean to compose local and remote channels?
+- Exercise: Sketch out what channels might look like as independent from actors.
+- Exercise: Sketch out different approaches for monitoring channels
+- Exercise: Since we *do* want distribution, what separates channels with remote endpoints from local ones?
+- Exercise: What would it mean to compose local and remote channels?
