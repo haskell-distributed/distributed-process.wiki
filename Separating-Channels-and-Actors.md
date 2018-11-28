@@ -94,9 +94,7 @@ someCodeThatWantsToGetTheReply ClientHandle{..} = do
   return reply
 ```
 
-This brings us to
-
-2. The actor model and a leaky abstraction
+2. As per the above, we have a leaky abstraction...
 
 What happens if the process you thought was registered at that name has died? What happens if it wasn't registered? If we were just passing data around using STM, at least the runtime system would have a chance to detect the deadlock, but here it's kept invisible from us, and as far as the RTS is concerned there may be no deadlock, if other threads are looking at the CQueue for the listener (for example), and so on.
 
@@ -106,7 +104,7 @@ Cloud Haskell makes it possible to avoid these kinds of deadlocks by providing m
 
 I believe this is a major blocker for many people using Cloud Haskell in their projects, since in the example where we have a web server that wishes to communicate with the actor system, it is very difficult to get that right, and especially problematic when there are different thread management (and possibly exception management) policies applied by the web application framework on which the bulk of the application code is presumably being written.
 
-Erlang solves this problem by rote - virtually everything is a process, even port drivers running code using the FFI have to emulate the behaviour of an actor in the system (though NIFs are an exception to this, sort of). It is neither pragmatic, nor desirable for Cloud Haskell to take this approach.
+Erlang solves this problem by rote - virtually everything is a process, even port drivers running code using the FFI have to emulate the behaviour of an actor in the system (though NIFs are an exception to this, sort of). It is neither pragmatic, nor desirable for Cloud Haskell to take this approach. In Erlang several web frameworks have emerged, most of which deal with the networking (non-blocking socket I/O) by hand. But whilst Akka has demonstrated some great results using actors to process web requests in the Play Framework, I don't think Cloud Haskell has any appetite to compete with the likes of [warp](https://www.aosabook.org/en/posa/warp.html). Fundamentally, Cloud Haskell code needs to operate seamlessly with code written to run outside of the framework.
 
 3. Recognising that the actors model does not solve every problem
 
