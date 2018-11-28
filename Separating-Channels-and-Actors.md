@@ -33,7 +33,7 @@ Unlike Erlang, asynchronous message passing is not a language level primitive in
 
 I've elided the details of error handling, and particularly asynchronous exception handling, and inheriting the masking state of the calling thread, and so on...
 
-If we want to send a message to an _actor_ in the system from outside then, we must `forkIO` a new thread and use thread synchronising techniques (like `MVar`) to determine that the sending completed. Since sending is asynchronous and should never fail - more in this later - we may instead choose to `forkProcess` in the calling thread, since we're not waiting on a reply anyway. As long as we do not mind the following actions in the forkIO thread the spawned the new process racing with the code that sends that message, this approach is fine. What if we wish to avoid having to `forkIO` for every `send` though? We can obviously define an _Actor_ as a dispatcher to handle this:
+If we want to send a message to an _actor_ in the system from outside then, we must `forkIO` a new thread and use thread synchronising techniques (like `MVar`) to determine that the sending completed. Since sending is asynchronous and should never fail - more in this later - we may instead choose to `forkProcess` in the calling thread, since we're not waiting on a reply anyway. As long as we do not mind the following actions in the forkIO thread that spawned the new process racing with the code that sends that message, this approach is fine. What if we wish to avoid having to `forkIO` for every `send` though? We can obviously define an _Actor_ as a dispatcher to handle this:
 
 ```haskell
 -- imports and some type decls elided for brevity
