@@ -114,6 +114,17 @@ Many fantastic and complex applications use network-transport without incorporat
 
 4. Actors don't compose well
 
-I don't think this really needs much explanation. Typed channels should compose perfectly well. I suspect we can build a very strong and concrete API around this.
+I don't think this really needs much explanation. Typed channels should compose well, since conceptually they are very simple. I suspect we can build a very strong and concrete API around these.
 
 There are other channel based concepts to consider too, such as integration patterns such as splitting, re-sequencing, aggregating, dead wire tapping, and so on.
+
+### Segregating Local & Remote APIs
+
+Location transparency is a double edged sword. On the one hand, we wish to not have to deal with the intricacies of remote calls - how do we serialise data, how do we connect to the network, how do we deal with network failures, etc etc. On the other hand, if we don't know that an interaction might travel over the network, get delayed due to congestion, find the recipient is no longer running (or in a state where it is able to handle our inputs), and so on - how can we build reliability into our systems? Erlang offers to deal with all these issues for us, and when it works it is great to not have to worry about all the difficult details. And when it doesn't work, it's difficult to understand what went wrong, since we're used to the platform, the framework, the language, all taking care of things for us. 
+
+In Cloud Haskell, real location transparency means observing constraints for the remote case even in local cases. Erlang has no concept of data that cannot be serialised (actually that's not strictly true, but even passing handles that would be of no use on a remote node will not actually fail - the data will travel over the wire, but not be usable, or will lead to a crash on one side or the other). In Cloud Haskell, this also means taking a huge performance hit for local message passing as well. In an early version of distributed-process we created an API that allowed you to send locally and not serialise the message unnecessarily, which improved performance massively. 
+
+
+
+- Exercise: Since we *do* want distribution, what separates channels with remote endpoints from local ones?
+- Exercise: What would it mean to compose local and remote channels?
