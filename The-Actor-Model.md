@@ -1,6 +1,8 @@
 ### Discussion
 
-Our implementation of the actor model should facilitate not only programming using actors in the general case, but it should be highly useful for implementing not only the distribution mechanism and protocol, both for itself and for typed channels.
+Our implementation of the actor model should facilitate using actors in the general case, and be highly useful for building the distribution mechanism and protocol. Said distribution mechanism(s) should also be useful for facilitating typed channels.
+
+There is actually a weird triangular dependency we need to avoid between the subsystems. Actors ought to really use typed channels as their core communication strategy, then actors would make the most sense as a means to implement distributed typed channels, which require a node and carrier subsystem. In turn, these distributed channels (which utilise a node and carrier that are built using actors), provide the backbone for the actors to communicate with one another across remote boundaries. And of course, we'll need specialised channels between nodes for communicating actor related info (such as monitor signals).
 
 Key points...
 
@@ -10,14 +12,14 @@ Key points...
 - our remoting/distribution mechanism should work for (remote) typed channels without forcing us to use actors
 - thus we may use actors to implement remoting for typed channels, but users of channels aren't forced to use them
 
-Our actor system should follow the same formal semantics that distributed-process currently observes. It might be wise, however, to implement the lower level constructs (such as sending and receiving) according to a subset of the formal semantics, and layer additional features on top.
+Our actor system should follow the same formal semantics that distributed-process currently observes. It might be wise, however, to implement the lower level constructs (such as sending and receiving) according to a subset of the formal semantics, and layer additional features on top. What I mean by this is to break up the formal semantics, and implement it in separate layers, such that sending, receiving, monitoring and linking are all covered by the core, but things like name registration are not considered core and can be handled higher up the stack.
 
-Some examples here...
+Let's take some examples here from akka...
 
 - akka implements supervision strategies for all actors 
-- akka makes all actors children of some actor or another
-- akka makes all actors addressable through a URI scheme, akka.{protocol}.{addr}//{parent}/{child}/{etc}
-- akka allows you to select an actor reference by passing the URI
+- makes all actors children of some actor or another
+- makes all actors addressable through a URI scheme, akka.{protocol}.{addr}//{parent}/{child}/{etc}
+- allows you to select an actor reference by passing the URI
 - since all akka actors are registered at a URI on creation, races surrounding name registration are avoided
 
 Frankly this seems like a preferable scheme to Erlang's use of the process/name registry, and simplifies name/id management quite a lot. The URI scheme also removes awkward complexities surrounding global name registration, and simplifies routing. Taking `register` and `nsend` as a semantic layer separate from `send` and `receive` would allow us to consider offering both options.
