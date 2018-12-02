@@ -85,3 +85,10 @@ This simply means that when implementing the local infrastructure for managing c
 
 As a result of this separation between the layers, we are able to provide stronger guarantees for local interactions (i.e. within the same RTS), which users may opt to take advantage of if location transparency is unnecessary for some (or all) of their application's needs.
 
+#### Relationship between distribution, actors, and distributed channels
+
+The Distribution Framework is a standalone component, which should be usable without visible reference to components higher up the stack. If, for example, one wanted to build a distributed file system, then the framework ought to provide the right level of abstraction for connecting nodes (i.e. file systems) across multiple machines. 
+
+The core actor model, which is not distributed in nature, ought to provide a useful set of abstractions for building a reliable and fault tolerant distribution management layer. The Actor Model's built in concepts of monitoring and supervision, for example, should make writing connection management, application (node) level buffering, and the like, very easy. User's of the Distribution Framework should not be obliged to use the Actor Model if they it is not a good fit for their distributed application.
+
+The Distributed Channels layer depends directly on the Distribution Framework beneath it. Our example above, of a distributed file system, _might_ find this abstraction useful, and if they did so then selecting both should allow them to utilise Distributed Channels without reference to the actor model (either local or distributed). 
