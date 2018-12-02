@@ -81,5 +81,5 @@ The Distribution Carrier is responsible for providing users with a means to choo
 
 Consequence (1) simply means that when implementing the local infrastructure for managing channels and/or actors, the code running locally can provide users with up to the highest possible level of semantic guarantees available, as required by the circumstances. Remote interactions are deferred entirely to the Distribution Framework, which exposes an API that local infrastructure can utilise to provide a remote layer which matches the semantic guarantees chosen when the distributed node was configured by the application. 
 
-As a result of this separation between the layers, viz (2), we are able to provide stronger guarantees for local interactions (i.e. within the same RTS), which users may opt to take advantage of if location transparency is unnecessary for some (or all) of their application's needs.
+As a result of this separation between the layers, we are able to provide stronger guarantees for local interactions (i.e. within the same RTS), which users may opt to take advantage of if location transparency is unnecessary for some (or all) of their application's needs - (2).
 
