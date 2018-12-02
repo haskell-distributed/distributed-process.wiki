@@ -45,8 +45,9 @@ We will present several viewpoints, starting with a bottom up, dependency orient
           |         |    +------------------------+    +--------------------------+
           |         |    |  Distributed Channels  |        ^        |
           |         |    |  (control-dist*-chan)  |________|        |
-          |         |    +------------------------+                 V
-          |         |                                       +-------------------+
+          |         |    +------------------------+                 |
+          |         |               |                               V
+          |         |               V                       +-------------------+
           |      +------------------------------+           |  serialise/cborg  |
           |      |    Distribution Framework    |           +-------------------+
           |      |  (haskell-distributed-node)  |
