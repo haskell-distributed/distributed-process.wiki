@@ -6,20 +6,23 @@ There are a couple of different API options here, too. One would be to create a 
 
 ```haskell
 class CReceivePort c where
-  -- bar :: c
   readChannel  :: forall a m . (Typeable a, MonadIO m) => c a -> m a
 
 class CSendPort c where
-  writeChannel :: forall a m . (Typeable a, MonadIO m) => c a -> a -> m ()
+  writeChannel :: forall a m . (Typeable a, MonadIO m) => 
+                  c a -> a -> m ()
 
 class CheckedReceivePort c where
-  readCChan  :: forall a m . (Typeable a, MonadIO m) => c a -> m (Either ChannelException (m a))
+  readCChan  :: forall a m . (Typeable a, MonadIO m) => 
+                c a -> m (Either ChannelException (m a))
 
 class CheckedSendPort c where
-  writeCChan :: forall a m . (Typeable a, MonadIO m) => c a -> a -> m (Either ChannelException ())
+  writeCChan :: forall a m . (Typeable a, MonadIO m) => 
+                c a -> a -> m (Either ChannelException ())
 
 class RemoteSendPort c where
-  writeRemote :: forall a m . (Serializable a, MonadIO m) => c a -> a -> m ()
+  writeRemote :: forall a m . (Serializable a, MonadIO m) => 
+                 c a -> a -> m ()
 ```
 
 Note that we don't need to fuss about constraints in the local case for `read`. 
