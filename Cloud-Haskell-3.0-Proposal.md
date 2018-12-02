@@ -13,9 +13,9 @@ The architecture of the current (2.0) release is outlined [here](https://github.
 We will present several viewpoints, starting with a bottom up, dependency oriented perspective.
 
 ```
-+----------------------------------------------------------------------------------+
-|                          Application \ Framework Code                            |
-+----------------------------------------------------------------------------------+
++-------------------------------------------------------------------------------+
+|                         Application \ Framework Code                          |
++-------------------------------------------------------------------------------+
           |            |     |   |         |               |             |
           V            |     |   |         |               |             |
 +------------------+   |     |   |         |               |             |
@@ -39,10 +39,10 @@ We will present several viewpoints, starting with a bottom up, dependency orient
 +-------------------------+      |      +-------------------------+      |
           |        ^             |          |               |            |
           |        |             |          |               V            V
-          |        |             |          |            +--------------------------+
-          |        |             |          |            |      Data.Distributed    |
-          |        |             V          V            |   (data-dist-serialise)  |
-          |        |     +------------------------+     +--------------------------+
+          |        |             |          |          +--------------------------+
+          |        |             |          |          |      Data.Distributed    |
+          |        |             V          V          |   (data-dist-serialise)  |
+          |        |     +------------------------+    +--------------------------+
           |        |     |  Distributed Channels  |        ^        |
           |        |     |  (control-dist*-chan)  |________|        |
           |        |     +------------------------+                 V
