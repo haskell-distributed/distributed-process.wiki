@@ -13,28 +13,39 @@ The architecture of the current (2.0) release is outlined [here](https://github.
 We will present several viewpoints, starting with a bottom up, dependency oriented perspective.
 
 ```
-+------------------------------------------------------------+
-|                        Application                         |
-+------------------------------------------------------------+
-             |                               |
-             V                               V
++----------------------------------------------------------------------+
+|                Application Developer APIs                            |
+|        (Cloud Haskell, Akka.hs, Distributed-Conduit?)                |
++----------------------------------------------------------------------+
+             |               |               |                     |
+             V               |               V                     |
++-------------------------+  |     +-------------------------+     |
+|     Core Actor Model    |  |     |    Distributed Actors   |     |
+|     (control-actor)     |  |     |   (control-actor-dist)  |     |
++-------------------------+  |     +-------------------------+     |
+          |        ^         |            |                |       |
+          |        |         |            |                V       V
+          |        |         |            |             +----------------------------+
+          |        |         |            V             | Distributed Representation |
+          |        |     +------------------------+     |  (haskell-dist-serialise)  |
+          |        |     |  Distributed Channels  |     +----------------------------+
+          |        |     |  (control-dist*-chan)  |        |
+          |        |     |                        |<-------|
+          |        |     +------------------------+
+          |        |       
+          |      +------------------------------+
+          |      |    Distribution Framework    |
+          |      |  (haskell-distributed-node)  |
+          |      +------------------------------+
+          |                                 |
+          V                                 V
 +-------------------------+   +------------------------------+
-|         Akka.hs         |<--|        Cloud Haskell .       |
-|        (akka-hs)        |   |    (distributed-process-*)   |
+|    Typed Channel API    |   |      Transport Interface     |
+|     (control-chan)      |   |      (network-transport)     |
 +-------------------------+   +------------------------------+
-             |         ----------|           |
-             |         |                     |
-             V         V                     V
-+-------------------------+   +------------------------------+
-|       Actor Model       |<--|      Distributed Actors      |
-|     (control-actor)     |   |  (control-distributed-actor) |
-+-------------------------+   +------------------------------+
-             |                               |
-             V                               V
-+-------------------------+   +------------------------------+
-|    Typed Channel API    |<--|     Distributed Channels     |
-|     (control-chan)      |   |  (control-distributed-chan)  |
-+-------------------------+   +------------------------------+
-
-
+                                            |
+                                            V
+                              +------------------------------+
+                              | Haskell/C Transport Library  |
+                              +------------------------------+
 ```
