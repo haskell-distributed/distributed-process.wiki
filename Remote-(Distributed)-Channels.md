@@ -9,8 +9,7 @@ class CReceivePort c where
   readChannel  :: forall a m . (Typeable a, MonadIO m) => c a -> m a
 
 class CSendPort c where
-  writeChannel :: forall a m . (Typeable a, MonadIO m) => 
-                  c a -> a -> m ()
+  writeChannel :: forall a m . (Typeable a, MonadIO m) => c a -> a -> m ()
 
 class CheckedReceivePort c where
   readCChan  :: forall a m . (Typeable a, MonadIO m) => 
