@@ -5,10 +5,10 @@ In Cloud Haskell, real location transparency means observing constraints for the
 There are a couple of different API options here, too. One would be to create a broad set of type classes:
 
 ```haskell
-class CReceivePort c where
+class ReceivePort c where
   readChannel  :: forall a m . (Typeable a, MonadIO m) => c a -> m a
 
-class CSendPort c where
+class SendPort c where
   writeChannel :: forall a m . (Typeable a, MonadIO m) => c a -> a -> m ()
 
 class CheckedReceivePort c where
@@ -30,14 +30,14 @@ Another options would be to create two distinct data types, one for local and on
 
 ```haskell
 data TypedChannel a =
-    forall r s . ( CReceivePort r, CheckedReceivePort r
-                 , CSendPort s, CheckedSendPort s) =>
+    forall r s . ( ReceivePort r, CheckedReceivePort r
+                 , SendPort s, CheckedSendPort s) =>
     TypedChannel { channelLocalId  :: Integer
                  , channelMonitors :: WeakRef (TMVar ThreadId)
                  , receivePort :: r a
                  , sendPort :: s a
                  }
-  | forall s r . (CReceivePort r, CheckedReceivePort r, RemoteSendPort s) =>
+  | forall s r . (ReceivePort r, CheckedReceivePort r, RemoteSendPort s) =>
     RemoteChannel { channelLocalId  :: Integer
                   , channelMonitors :: WeakRef (TMVar ThreadId)
                   , receivePort :: r a
