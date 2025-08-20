@@ -16,11 +16,11 @@ up though.
 
 #### Community
 
+**Note: the following section may not be up-to-date anymore**
+
 We keep in touch through the [parallel-haskell mailing list][5], and once you've
 joined the group, by posting to the mailing list address: parallel-haskell@googlegroups.com.
-This is a group for **all** things related to concurrent and parallel Haskell. There is
-also a maintainer/developer centric [cloud-haskell-developers mailing list][6], which is
-more for in-depth questions about contributing to or maintaining Cloud Haskell.
+This is a group for **all** things related to concurrent and parallel Haskell.
 
 You might also find some of us hanging out at #haskell-distributed on
 freenode from time to time.
